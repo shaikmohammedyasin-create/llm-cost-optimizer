@@ -1,45 +1,28 @@
-# Prompts (AI Intake)
+# Prompts
 
-> Status: Day 1 draft. No LLM intake endpoint shipped yet. This documents the planned contract and initial prompt design for Day 2.
+## Intake structuring prompt (server-side only)
 
-## Design goals
+Used by `POST /api/intake` (`src/lib/intake-runner.ts`) when `OPENAI_API_KEY` is set.
 
-- LLM is used **only** to structure plain-English workload descriptions into JSON. It never computes costs.
-- Output must be Zod-valid (`IntakeResponseSchema` in `src/lib/schemas.ts`).
-- Every field is marked `inferred` or `stated`.
-- App works with AI turned off (manual form fallback).
+System prompt (summary):
+- Extract LLM workload lines from plain English.
+- Return ONLY JSON matching the Zod schema.
+- For each field emit `sources.<field> = "stated" | "inferred"`.
+- Use only known model IDs from the registry; if uncertain pick closest mid-tier and mark inferred.
+- Convert requests/day + avg tokens into monthly tokens (30 days) when needed; mark inferred.
+- Never invent prices. Never include extra fields.
 
-## Planned system prompt (v1 draft)
+Safety/controls:
+- Max input: 1500 chars.
+- Timeout: 10s.
+- Per-IP rate limit (in-memory).
+- Global daily spend cap: $5/day (`os.tmpdir()/squeeze-llm-spend-ledger.json`).
+- Output validated with Zod; invalid JSON or schema mismatch => safe local fallback.
 
-```text
-You extract LLM workload lines into strict JSON. Do not calculate prices.
-Return ONLY JSON matching the schema.
-For each field set sources.<field> to "stated" if the user explicitly gave it, else "inferred".
-Use conservative defaults when inferred: inputTokensPerMonth=1000000, outputTokensPerMonth=200000, cacheHitRatePct=0, easySharePct=0, batchSharePct=0.
-Map model mentions to known modelId values when possible; otherwise infer the closest provider flagship and mark modelId inferred.
-Never invent pricing. Never include markdown.
-```
+## Fallback behavior
+- Missing key, timeout, rate limit, spend cap, non-200, invalid JSON, or schema-invalid output => deterministic local fallback (`fallbackIntake`).
+- Fallback marks uncertain values as inferred and asks user to review before calculation.
+- Cost math never uses LLM.
 
-## Planned user prompt template
-
-```text
-Convert this workload description into JSON.
-
-Known model IDs: <registry ids>
-Schema: { "lines":[{"line":{label,modelId,inputTokensPerMonth,outputTokensPerMonth,cacheHitRatePct,easySharePct,batchSharePct},"sources":{...stated|inferred...}}], "notes":[...] }
-
-Description:
-"""
-{{user_text}}
-"""
-```
-
-## Validation / fallback
-
-- Parse JSON; validate with `IntakeResponseSchema`.
-- On invalid JSON, schema failure, timeout, rate limit, or spend-cap hit: return structured fallback signal; UI opens manual form with message.
-- Log prompt/version and failure reason (no secrets, no raw PII beyond necessary request handling).
-
-## Failed attempts / iterations
-
-- None yet (endpoint not implemented). Will record real failures here during Day 2.
+## Failure log
+- 2026-12-20: No production LLM calls executed in this environment (no `OPENAI_API_KEY`). Fallback path verified by automated tests.

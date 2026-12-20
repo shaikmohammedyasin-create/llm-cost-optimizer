@@ -2,23 +2,24 @@
 
 Deterministic LLM workload cost optimizer built for the Meterline / Credex Round-1 build sprint. It models baseline vs optimized monthly spend using explicit, sourced levers (model downgrade, routing, prompt caching, batch, and a labeled Meterline flat-discount assumption). **No LLM is used for cost math.**
 
-## Status (Day 1 — 2026-12-20)
+## What works now (2026-12-20)
 
 - [x] Next.js 16 + TypeScript strict + Tailwind scaffold
-- [x] Verified pricing research (OpenAI/Anthropic/Google/DeepSeek; Mistral/Groq marked UNVERIFIED)
-- [x] Deterministic integer-cents cost engine + reconciliation invariant
+- [x] Verified pricing registry (OpenAI/Anthropic/Google/Mistral/DeepSeek/Groq; unsupported batch/cache marked no-op where not verified)
+- [x] Deterministic integer-cents cost engine + reconciliation invariant (`baseline - sum(levers) === optimised`)
 - [x] Zod schemas (workload input + LLM intake output with inferred/stated provenance)
-- [x] 18 Vitest tests passing (engine + schema validation)
+- [x] `/api/intake` server-side LLM intake (1500 chars, 10s timeout, per-IP rate limit, $5/day spend cap, schema validation, manual fallback)
+- [x] Calculator UI: plain-English intake + example chips, editable inferred-field review, multi-line workload form (6 providers), localStorage persistence
+- [x] Results UI: baseline/optimized/annual savings, per-line breakdown + reason + top 3 options, Recharts lever chart, >$1000/mo Meterline CTA, <$50/mo honest message + price-drop signup, email capture only after results
+- [x] `/api/reports` + `GET /api/reports/[id]` + shareable `/r/[id]` (PII stripped) + OG image route
+- [x] Supabase/Postgres adapter with safe local `.data/` fallback when DB env unset; Resend email env-gated
 - [x] CI workflow (lint + typecheck + test)
-- [ ] Intake API (`POST /api/intake`, server-only LLM, $5/day cap) — Day 2
-- [ ] Report persistence/share/OG/email — Day 2/3
-- [ ] UI (calculator, charts, callouts) — Day 3
-- [ ] Deploy + Lighthouse + real interviews — Day 4/5
 
 ## Quick start
 
 ```bash
 npm install
+cp .env.example .env.local   # optional; app works without keys
 npm run dev
 ```
 
@@ -28,16 +29,26 @@ npm run dev
 npm run lint
 npm run typecheck
 npm test
+npm run build -- --webpack
 ```
+
+## Routes
+
+- `/` — landing + calculator/results
+- `/r/[id]` — shareable public report (no email/company name)
+- `/r/[id]/opengraph-image` — dynamic OG image
+- `POST /api/intake` — plain-English intake -> Zod-validated structured workload (LLM server-side only) or safe fallback
+- `POST /api/reports` — compute + persist report + optional Resend email
+- `GET /api/reports/[id]` — fetch public report (PII stripped)
 
 ## Key docs
 
-- `PRICING_SOURCES.md` — per-model pricing with source URL + `checked 2026-12-20` stamps (UNVERIFIED where not confirmable).
-- `MODEL_TIERS.md` — flagship/mid/smallest tier mapping (6 providers × 3 tiers).
+- `PRICING_SOURCES.md` — per-model pricing with source URL + `checked 2026-12-20` stamps.
+- `MODEL_TIERS.md` — flagship/mid/smallest tier mapping (6 providers).
 - `TESTS.md` — test inventory and commands.
-- `BUILD_LOG.md` — dated build log (Dec 18–24).
-- `.plan/SPRINT.md` (workspace plan) — sprint checklist / decisions.
-- `docs/outreach-drafts.md` — customer interview outreach drafts (real interviews required; no fabricated data).
+- `ARCHITECTURE.md` — engine/API/storage design.
+- `PROMPTS.md` — intake prompt + failure/fallback log.
+- `BUILD_LOG.md` / `DEVLOG.md` — dated build log.
 
 ## Engine design (locked)
 
@@ -49,7 +60,7 @@ npm test
 
 ## Environment
 
-See `.env.example`. The app must run with AI turned off (manual form fallback); LLM keys are server-only when used.
+See `.env.example`. The app must run with AI/DB/email turned off (manual form + local fallback); keys are server-only when used.
 
 ## License / submission
 

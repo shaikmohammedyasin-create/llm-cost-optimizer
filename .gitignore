@@ -43,3 +43,7 @@ next-env.d.ts
 
 # local SDD workspace state
 /.superpowers/
+
+# local report fallback
+.data/
+

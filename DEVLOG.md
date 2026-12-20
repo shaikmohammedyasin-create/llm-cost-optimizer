@@ -14,3 +14,9 @@
 - Mistral/Groq pricing not machine-verifiable via webfetch; left UNVERIFIED.
 - Vitest config uses `.mts` to avoid ESM/CJS warning.
 - Next.js added/maintains `AGENTS.md` nextjs-agent-rules block; treated as tool-generated file.
+
+## 2026-12-20 (cont.)
+- Implemented 70% sprint: intake API, report/share APIs, calculator UI, charts, CTAs, env-gated DB/email adapters.
+- Hardened pricing registry against verified official pages; removed unverified DeepSeek mini.
+- Tests expanded to 28 (engine+schema+intake+PII).
+

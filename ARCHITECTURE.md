@@ -1,54 +1,57 @@
 # Architecture
 
-## Overview (Day 1 draft)
+## Goal
+Squeeze estimates LLM workload savings deterministically. Users can describe a workload in plain English, review inferred fields, then compute baseline vs optimized monthly cost using sourced pricing and explicit levers.
 
-Squeeze is a Next.js (App Router) TypeScript app that estimates LLM workload cost and shows deterministic savings from explicit levers.
+## High-level flow
+1. **Landing + calculator (client)** (`src/app/page.tsx`, `src/components/calculator.tsx`)
+   - Multi-line workload form (6 providers / 3 tiers).
+   - Plain-English intake box with example chips.
+   - Inferred values are labeled and editable before calculation.
+   - Results/charts/callouts render from deterministic engine output.
+   - localStorage persistence (`squeeze:v1`).
 
-```mermaid
-flowchart LR
-  U[User] --> UI[Next.js UI]
-  UI -->|manual workload| CE[Deterministic Cost Engine]
-  UI -->|plain English| INTAKE[POST /api/intake\nserver-only LLM]
-  INTAKE -->|Zod-validated JSON\ninferred/stated markers| UI
-  CE --> RES[Results + lever breakdown]
-  RES --> SAVE[POST /api/reports]
-  SAVE --> DB[(DB / fallback store)]
-  SAVE --> EMAIL[Transactional email optional]
-  DB --> SHARE[GET /api/reports/:id\nGET /r/:id public-safe]
-  SHARE --> OG[next/og share image]
-```
+2. **Intake API** (`POST /api/intake`, `src/app/api/intake/route.ts`)
+   - Server-side only. Validates input (<=1500 chars).
+   - Per-IP rate limit + $5/day global spend ledger (`os.tmpdir()` JSON).
+   - Calls OpenAI Responses-compatible chat completions only when `OPENAI_API_KEY` is set.
+   - Validates LLM JSON with Zod (`IntakeResponseSchema`) including per-field `stated|inferred` provenance.
+   - On any failure/timeout/cap/missing key: returns safe local fallback.
 
-## Stack
+3. **Deterministic cost engine** (`src/lib/cost-engine.ts`)
+   - Integer cents only; no floating point on pricing path.
+   - Lever order (non-overlapping, cascade deltas): downgrade → routing(easyShare) → caching(cache-read on non-routed input) → batch(total-traffic basis, clamped `easyShare+batch<=100`) → Meterline flat discount (workload-level assumption).
+   - Invariant: `baseline - sum(levers) === optimised` per line and workload.
 
-- **Frontend:** Next.js 16 (App Router), React 19, TypeScript strict, Tailwind v4, shadcn/ui (planned), Recharts (planned).
-- **Validation:** Zod (shared input/output schemas).
-- **Cost engine:** Pure TS (`src/lib/cost-engine.ts`), integer cents only, no LLM.
-- **API (planned Day 2):** `/api/intake` (LLM structuring only), `/api/reports` (persist), `/api/reports/[id]`.
-- **DB:** Supabase/Postgres preferred; safe in-memory/JSON fallback when unconfigured.
-- **Email:** Resend optional.
-- **Deploy:** Vercel/Cloudflare Pages (planned).
+4. **Pricing registry** (`src/data/models.ts`)
+   - 17 active verified/priced models across 6 providers.
+   - Each entry carries `source` URL + `checked` date.
+   - Unsupported cache/batch capabilities are `null` and treated as no-ops.
 
-## Data flow
+5. **Reports/storage** (`/api/reports`, `/api/reports/[id]`, `src/lib/report-store.ts`)
+   - Default adapter: Supabase Postgres via REST (`SUPABASE_SERVICE_ROLE_KEY`) when env present.
+   - Safe local fallback: `.data/reports.json` when DB env missing/unavailable.
+   - Public report payload strips `email` and `companyName`.
 
-1. User enters workload lines manually or via plain-English intake.
-2. Intake (when enabled) calls LLM server-side, returns Zod-validated JSON with per-field `inferred|stated`; UI requires review before calc.
-3. Engine computes baseline + lever savings deterministically.
-4. Report can be saved; public share route strips PII (email/company).
-5. OG image renders savings card for `/r/:id`.
+6. **Share/report UI** (`/r/[id]`, `/r/[id]/opengraph-image`)
+   - Public share page renders only non-PII report data.
+   - Dynamic OG image generated server-side via `next/og`.
 
-## Cost/latency bounds
+7. **Email** (`src/lib/email.ts`)
+   - Resend used only when `RESEND_API_KEY` is set.
+   - Email capture happens only after results.
 
-- LLM used only for intake structuring (not math). Max input 1500 chars, 10s timeout, per-IP rate limit, global $5/day spend ledger cap (hard stop with manual fallback).
-- Engine runs locally in O(lines) with integer arithmetic.
+## Safety / constraints
+- No secrets in client bundle; `.env.example` only.
+- No LLM in cost math.
+- Intake capped (1500 chars, timeout 10s, rate limit, daily spend cap).
+- Unverified pricing is not invented; unsupported levers no-op.
 
-## Scaling note (10k reports/day)
-
-- Stateless app nodes; DB stores reports; rate-limit/spend counters in durable store (Redis/Postgres) in production.
-- Cache public report reads/OG images by report id; no PII in public payload.
-- Queue/batch emails; keep intake LLM optional.
-
-## Key decisions (Day 1)
-
-- Integer cents + cascade deltas to guarantee `baseline - sum(levers) === optimised`.
-- Meterline discount is a labeled assumption applied once at workload level.
-- Unknown/unverified pricing is marked UNVERIFIED; no invented numbers.
+## Key files
+- `src/lib/cost-engine.ts` — math/invariants
+- `src/data/models.ts` — pricing registry
+- `src/lib/schemas.ts` — Zod contracts
+- `src/lib/intake-runner.ts` — intake LLM + fallback
+- `src/lib/report-store.ts` — Supabase/local report storage
+- `src/components/calculator.tsx` — UI
+- `supabase/schema.sql` — DB schema

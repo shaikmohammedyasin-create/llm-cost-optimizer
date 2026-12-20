@@ -50,3 +50,11 @@
 - **Blockers:** TBD
 - **Decisions:** TBD
 - **Evidence:** TBD
+
+## 2026-12-20 (cont.)
+- Fixed pricing registry/docs to verified 2026-12-20 values (Mistral, Groq, DeepSeek active models only); removed invented DeepSeek mini tier.
+- Added intake API with Zod validation, 1500-char cap, 10s timeout, per-IP rate limit, /day spend ledger, and safe manual fallback.
+- Added reports API + public share page (/r/[id]) + OG image; Supabase adapter with local .data fallback; Resend env-gated.
+- Built calculator UI (intake + editable inferred fields + multi-line form + charts + CTAs + email capture after results).
+- Added tests for intake fallback/validation/cap and PII stripping; total 28 passing.
+
