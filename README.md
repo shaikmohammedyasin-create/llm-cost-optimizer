@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Squeeze — LLM Cost Optimizer
 
-## Getting Started
+Deterministic LLM workload cost optimizer built for the Meterline / Credex Round-1 build sprint. It models baseline vs optimized monthly spend using explicit, sourced levers (model downgrade, routing, prompt caching, batch, and a labeled Meterline flat-discount assumption). **No LLM is used for cost math.**
 
-First, run the development server:
+## Status (Day 1 — 2026-12-20)
+
+- [x] Next.js 16 + TypeScript strict + Tailwind scaffold
+- [x] Verified pricing research (OpenAI/Anthropic/Google/DeepSeek; Mistral/Groq marked UNVERIFIED)
+- [x] Deterministic integer-cents cost engine + reconciliation invariant
+- [x] Zod schemas (workload input + LLM intake output with inferred/stated provenance)
+- [x] 18 Vitest tests passing (engine + schema validation)
+- [x] CI workflow (lint + typecheck + test)
+- [ ] Intake API (`POST /api/intake`, server-only LLM, $5/day cap) — Day 2
+- [ ] Report persistence/share/OG/email — Day 2/3
+- [ ] UI (calculator, charts, callouts) — Day 3
+- [ ] Deploy + Lighthouse + real interviews — Day 4/5
+
+## Quick start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Quality checks
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npm run typecheck
+npm test
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Key docs
 
-## Learn More
+- `PRICING_SOURCES.md` — per-model pricing with source URL + `checked 2026-12-20` stamps (UNVERIFIED where not confirmable).
+- `MODEL_TIERS.md` — flagship/mid/smallest tier mapping (6 providers × 3 tiers).
+- `TESTS.md` — test inventory and commands.
+- `BUILD_LOG.md` — dated build log (Dec 18–24).
+- `.plan/SPRINT.md` (workspace plan) — sprint checklist / decisions.
+- `docs/outreach-drafts.md` — customer interview outreach drafts (real interviews required; no fabricated data).
 
-To learn more about Next.js, take a look at the following resources:
+## Engine design (locked)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Integer cents only; `Math.round` on token-price multiplication.
+- Fixed non-overlapping lever order: `downgrade → routing (easyShare) → caching (input, read rate) → batch (clamped, total-traffic basis) → Meterline flat discount (labeled assumption)`.
+- Cascade deltas: each lever saves against the running post-previous-lever cost, so `baseline - sum(levers) === optimised` holds exactly.
+- Meterline discount applied once at workload level (not per line) to avoid double counting.
+- Caching/batch no-op when a provider lacks verified support; unknown model is lenient no-op (strict mode throws).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Environment
 
-## Deploy on Vercel
+See `.env.example`. The app must run with AI turned off (manual form fallback); LLM keys are server-only when used.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## License / submission
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Internship assignment artifact (Credex/Meterline Round 1). No secrets committed.
