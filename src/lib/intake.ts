@@ -86,16 +86,37 @@ export function fallbackIntake(description: string): IntakeResponse {
           : lower.includes("groq") || lower.includes("llama")
             ? "llama-3.3-70b-versatile"
             : "gpt-6.2-sol";
+  const reqMatch = lower.match(/(\d+(?:\.\d+)?)\s*(k|m|million)?\s*(?:requests|reqs)\s*\/?\s*(?:month|mo)?/);
+  const reqMult = reqMatch?.[2] === "m" || reqMatch?.[2] === "million" ? 1_000_000 : reqMatch?.[2] === "k" ? 1_000 : 1;
+  const requestsPerMonth = reqMatch ? Math.round(Number(reqMatch[1]) * reqMult) : 100_000;
+  const inPerReq = lower.match(/(\d+(?:\.\d+)?)\s*(?:input\s*)?tokens?\s*(?:\/|per)\s*(?:req|request)/) || lower.match(/(\d+(?:\.\d+)?)\s*input\s*tokens?/);
+  const outPerReq = lower.match(/(\d+(?:\.\d+)?)\s*output\s*tokens?\s*(?:\/|per)\s*(?:req|request)/) || lower.match(/(\d+(?:\.\d+)?)\s*output\s*tokens?/);
+  const avgInputTokens = inPerReq ? Math.round(Number(inPerReq[1])) : 100;
+  const avgOutputTokens = outPerReq ? Math.round(Number(outPerReq[1])) : 30;
   const mTokens = lower.match(/(\d+(?:\.\d+)?)\s*(m|million)\s*(?:input\s*)?tokens?/);
-  const inputTokensPerMonth = mTokens ? Math.round(Number(mTokens[1]) * 1_000_000) : 1_000_000;
+  const inputTokensPerMonth = mTokens ? Math.round(Number(mTokens[1]) * 1_000_000) : requestsPerMonth * avgInputTokens;
   const mOut = lower.match(/(\d+(?:\.\d+)?)\s*(m|million)\s*output\s*tokens?/);
-  const outputTokensPerMonth = mOut ? Math.round(Number(mOut[1]) * 1_000_000) : Math.round(inputTokensPerMonth * 0.3);
+  const outputTokensPerMonth = mOut ? Math.round(Number(mOut[1]) * 1_000_000) : requestsPerMonth * avgOutputTokens;
+  const taskType = lower.includes("code") ? "code_generation"
+    : lower.includes("rag") || lower.includes("q&a") || lower.includes("question answer") ? "rag_qa"
+    : lower.includes("summari") ? "summarisation"
+    : lower.includes("classif") || lower.includes("extract") ? "classification_extraction"
+    : lower.includes("agent") || lower.includes("multi-step") ? "agentic_multi_step"
+    : "chat";
+  const qualityRequirement = lower.includes("frontier") || lower.includes("best quality") ? "must_stay_frontier"
+    : lower.includes("cheap") ? "cheapest_that_works"
+    : "good_enough_is_fine";
   return {
     lines: [
       {
         line: {
           label: "Inferred workload",
+          taskType,
+          qualityRequirement,
           modelId,
+          requestsPerMonth,
+          avgInputTokens,
+          avgOutputTokens,
           inputTokensPerMonth,
           outputTokensPerMonth,
           cacheHitRatePct: 0,
@@ -104,9 +125,14 @@ export function fallbackIntake(description: string): IntakeResponse {
         },
         sources: {
           label: "inferred",
+          taskType: "inferred",
+          qualityRequirement: "inferred",
           modelId: modelId === "gpt-6.2-sol" && !lower.includes("gpt") ? "inferred" : "stated",
-          inputTokensPerMonth: mTokens ? "stated" : "inferred",
-          outputTokensPerMonth: mOut ? "stated" : "inferred",
+          requestsPerMonth: reqMatch ? "stated" : "inferred",
+          avgInputTokens: inPerReq ? "stated" : "inferred",
+          avgOutputTokens: outPerReq ? "stated" : "inferred",
+          inputTokensPerMonth: mTokens ? "stated" : (reqMatch && inPerReq) ? "inferred" : "inferred",
+          outputTokensPerMonth: mOut ? "stated" : (reqMatch && outPerReq) ? "inferred" : "inferred",
           cacheHitRatePct: "inferred",
           easySharePct: "inferred",
           batchSharePct: "inferred",

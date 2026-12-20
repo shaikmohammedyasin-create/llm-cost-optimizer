@@ -26,6 +26,7 @@ describe("intake runner", () => {
     expect(res.mode).toBe("fallback");
     expect(res.data.lines.length).toBeGreaterThan(0);
     expect(res.data.lines[0].sources.modelId).toBeDefined();
+    expect(res.reason).toMatch(/AI intake is currently unavailable/i);
   });
 
   it("returns schema-validated LLM output when model responds with valid JSON", async () => {
@@ -37,8 +38,8 @@ describe("intake runner", () => {
           message: {
             content: JSON.stringify({
               lines: [{
-                line: { label: "Chat", modelId: "gpt-6.2-sol", inputTokensPerMonth: 1000, outputTokensPerMonth: 200, cacheHitRatePct: 10, easySharePct: 20, batchSharePct: 0 },
-                sources: { label: "stated", modelId: "stated", inputTokensPerMonth: "stated", outputTokensPerMonth: "inferred", cacheHitRatePct: "inferred", easySharePct: "inferred", batchSharePct: "inferred" }
+                line: { label: "Chat", taskType: "chat", qualityRequirement: "good_enough_is_fine", modelId: "gpt-6.2-sol", requestsPerMonth: 1000, avgInputTokens: 1, avgOutputTokens: 1, inputTokensPerMonth: 1000, outputTokensPerMonth: 200, cacheHitRatePct: 10, easySharePct: 20, batchSharePct: 0 },
+                sources: { label: "stated", taskType: "stated", qualityRequirement: "inferred", modelId: "stated", requestsPerMonth: "stated", avgInputTokens: "inferred", avgOutputTokens: "inferred", inputTokensPerMonth: "stated", outputTokensPerMonth: "inferred", cacheHitRatePct: "inferred", easySharePct: "inferred", batchSharePct: "inferred" }
               }],
               notes: ["ok"]
             })
@@ -62,7 +63,7 @@ describe("intake runner", () => {
 
     const res = await runIntake("something", "3.3.3.3");
     expect(res.mode).toBe("fallback");
-    expect(res.reason).toMatch(/invalid JSON/i);
+    expect(res.reason).toMatch(/unusable response/i);
   });
 
   it("falls back when LLM output fails schema validation", async () => {
@@ -74,7 +75,7 @@ describe("intake runner", () => {
 
     const res = await runIntake("something", "4.4.4.4");
     expect(res.mode).toBe("fallback");
-    expect(res.reason).toMatch(/schema/i);
+    expect(res.reason).toMatch(/unusable response/i);
   });
 
   it("falls back on timeout/abort", async () => {
@@ -92,7 +93,7 @@ describe("intake runner", () => {
     await writeFile(ledgerFile, JSON.stringify({ date: today, spentUsd: 5 }), "utf8");
     const res = await runIntake("We use GPT for 1M tokens", "6.6.6.6");
     expect(res.mode).toBe("fallback");
-    expect(res.reason).toMatch(/spend cap/i);
+    expect(res.reason).toMatch(/limit reached/i);
   });
 });
 

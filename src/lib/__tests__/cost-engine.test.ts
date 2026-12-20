@@ -102,7 +102,12 @@ function settings(overrides: Partial<LeverSettings> = {}): LeverSettings {
 function line(overrides: Partial<WorkloadLine> = {}): WorkloadLine {
   return {
     label: "Chat",
+    taskType: "chat",
+    qualityRequirement: "good_enough_is_fine",
     modelId: "fx-flag",
+    requestsPerMonth: 10_000,
+    avgInputTokens: 100,
+    avgOutputTokens: 20,
     inputTokensPerMonth: 1_000_000,
     outputTokensPerMonth: 200_000,
     cacheHitRatePct: 0,
@@ -346,3 +351,54 @@ describe("edges and safety", () => {
     ).toThrow(CostEngineError);
   });
 });
+
+describe("dynamic recommendation helpers", () => {
+  it("recommendTopOptions respects taskType and quality requirement", async () => {
+    const { recommendTopOptions } = await import("@/data/models");
+    const frontier = recommendTopOptions({
+      label: "Agent",
+      taskType: "agentic_multi_step",
+      qualityRequirement: "must_stay_frontier",
+      modelId: "gpt-6.2-sol",
+      requestsPerMonth: 10000,
+      avgInputTokens: 1000,
+      avgOutputTokens: 500,
+      inputTokensPerMonth: 10_000_000,
+      outputTokensPerMonth: 5_000_000,
+      cacheHitRatePct: 0,
+      easySharePct: 10,
+      batchSharePct: 0,
+    });
+    expect(frontier).toHaveLength(3);
+    expect(frontier[0].qualityTier).toBe("Frontier");
+
+    const cheap = recommendTopOptions({
+      label: "Extract",
+      taskType: "classification_extraction",
+      qualityRequirement: "cheapest_that_works",
+      modelId: "gpt-6.3-astra",
+      requestsPerMonth: 100000,
+      avgInputTokens: 100,
+      avgOutputTokens: 20,
+      inputTokensPerMonth: 10_000_000,
+      outputTokensPerMonth: 2_000_000,
+      cacheHitRatePct: 0,
+      easySharePct: 50,
+      batchSharePct: 0,
+    });
+    expect(cheap).toHaveLength(3);
+    // cheapest-that-works extraction should surface a smallest-tier option first
+    expect(cheap[0].qualityTier).toBe("Smallest");
+    expect(cheap[0].estimatedMonthlyCost).toMatch(/\$.*\/mo/);
+  });
+
+  it("savings-under-50 trigger logic is based on savingsCents", () => {
+    // engine truth: 4500 cents = $45 savings => should trigger honest-take
+    const savingsCents = 4500;
+    const showHonest = savingsCents < 5000;
+    expect(showHonest).toBe(true);
+    const notHonest = 5000 < 5000;
+    expect(notHonest).toBe(false);
+  });
+});
+

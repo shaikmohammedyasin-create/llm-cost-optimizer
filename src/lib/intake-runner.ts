@@ -1,4 +1,4 @@
-﻿import { IntakeRequestSchema, IntakeResponseSchema, type IntakeResponse } from "@/lib/schemas";
+import { IntakeRequestSchema, IntakeResponseSchema, type IntakeResponse } from "@/lib/schemas";
 import {
   INTAKE_MAX_CHARS,
   INTAKE_TIMEOUT_MS,
@@ -15,11 +15,11 @@ export type IntakeApiResult =
 
 const SYSTEM_PROMPT = `You extract LLM workload lines from a user's plain-English description.
 Return ONLY valid JSON matching this shape:
-{"lines":[{"line":{"label":string,"modelId":string,"inputTokensPerMonth":integer>=0,"outputTokensPerMonth":integer>=0,"cacheHitRatePct":0-100,"easySharePct":0-100,"batchSharePct":0-100},"sources":{"label":"stated"|"inferred","modelId":"stated"|"inferred","inputTokensPerMonth":"stated"|"inferred","outputTokensPerMonth":"stated"|"inferred","cacheHitRatePct":"stated"|"inferred","easySharePct":"stated"|"inferred","batchSharePct":"stated"|"inferred"}}],"notes":[string]}
+{"lines":[{"line":{"label":string,"taskType":"chat"|"classification_extraction"|"summarisation"|"code_generation"|"rag_qa"|"agentic_multi_step","qualityRequirement":"must_stay_frontier"|"good_enough_is_fine"|"cheapest_that_works","modelId":string,"requestsPerMonth":integer>=0,"avgInputTokens":integer>=0,"avgOutputTokens":integer>=0,"inputTokensPerMonth":integer>=0,"outputTokensPerMonth":integer>=0,"cacheHitRatePct":0-100,"easySharePct":0-100,"batchSharePct":0-100},"sources":{"label":"stated"|"inferred","taskType":"stated"|"inferred","qualityRequirement":"stated"|"inferred","modelId":"stated"|"inferred","requestsPerMonth":"stated"|"inferred","avgInputTokens":"stated"|"inferred","avgOutputTokens":"stated"|"inferred","inputTokensPerMonth":"stated"|"inferred","outputTokensPerMonth":"stated"|"inferred","cacheHitRatePct":"stated"|"inferred","easySharePct":"stated"|"inferred","batchSharePct":"stated"|"inferred"}}],"notes":[string]}
 Rules:
 - Use only these modelIds when you can map confidently: gpt-6.3-astra,gpt-6.2-sol,gpt-6-luna,claude-fable-5-2,claude-sonnet-5-5,claude-haiku-5-5,gemini-4-carbon,gemini-3.8-flash,gemini-3.5-flash-lite,mistral-large-4,mistral-5-flash,ministral-3-3b,deepseek-v4-pro,deepseek-flash,llama-3.3-70b-versatile,gpt-oss-120b,llama-3.1-8b-instant.
 - If uncertain, pick the closest mid-tier model and mark modelId as inferred.
-- Convert requests/day and avg tokens to monthly tokens (30 days) when needed; mark inferred.
+- Convert requests/day and avg tokens to monthly tokens (30 days) when needed; mark inferred. Keep requestsPerMonth/avgInputTokens/avgOutputTokens when present.
 - Never invent prices. Never include fields outside schema.`;
 
 export async function runIntake(descriptionRaw: string, ip: string): Promise<IntakeApiResult> {
@@ -37,12 +37,12 @@ export async function runIntake(descriptionRaw: string, ip: string): Promise<Int
   const est = estimateSpendUsd(description);
   const spend = await canSpend(est);
   if (!spend.ok) {
-    return { ok: false, data: fallbackIntake(description), mode: "fallback", reason: "Daily LLM spend cap reached ($5). Used manual fallback." };
+    return { ok: false, data: fallbackIntake(description), mode: "fallback", reason: "Daily AI intake limit reached. Used manual fallback." };
   }
 
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "OPENAI_API_KEY not set; manual fallback used." };
+    return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "AI intake is currently unavailable - enter or adjust your workload below." };
   }
 
   const model = process.env.OPENAI_INTAKE_MODEL || "gpt-4o-mini";
@@ -67,7 +67,7 @@ export async function runIntake(descriptionRaw: string, ip: string): Promise<Int
       signal: controller.signal,
     });
     if (!res.ok) {
-      return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: `LLM request failed (${res.status}); manual fallback used.` };
+      return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "AI intake is currently unavailable - enter or adjust your workload below." };
     }
     const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
     const content = json.choices?.[0]?.message?.content ?? "";
@@ -75,16 +75,18 @@ export async function runIntake(descriptionRaw: string, ip: string): Promise<Int
     try {
       raw = JSON.parse(content);
     } catch {
-      return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "LLM returned invalid JSON; manual fallback used." };
+      return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "AI intake returned an unusable response - enter or adjust your workload below." };
     }
     const validated = IntakeResponseSchema.safeParse(raw);
     if (!validated.success) {
-      return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "LLM output failed schema validation; manual fallback used." };
+      return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "AI intake returned an unusable response - enter or adjust your workload below." };
     }
     await recordSpend(est);
     return { ok: true, data: validated.data, mode: "llm" };
   } catch (err) {
-    const reason = err instanceof Error && err.name === "AbortError" ? "LLM timed out; manual fallback used." : "LLM error; manual fallback used.";
+    const reason = err instanceof Error && err.name === "AbortError"
+      ? "AI intake timed out - enter or adjust your workload below."
+      : "AI intake is currently unavailable - enter or adjust your workload below.";
     return { ok: true, data: fallbackIntake(description), mode: "fallback", reason };
   } finally {
     clearTimeout(timeout);

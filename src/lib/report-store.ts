@@ -1,4 +1,4 @@
-﻿import { randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -7,12 +7,14 @@ export type StoredReport = {
   createdAt: string;
   email?: string | null;
   companyName?: string | null;
+  role?: string | null;
+  monthlySpendBand?: string | null;
   workload: unknown;
   result: unknown;
   notes?: string[];
 };
 
-export type PublicReport = Omit<StoredReport, "email" | "companyName">;
+export type PublicReport = Omit<StoredReport, "email" | "companyName" | "role" | "monthlySpendBand">;
 
 function hasDbEnv(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -57,6 +59,8 @@ export async function createReport(input: Omit<StoredReport, "id" | "createdAt">
     createdAt: new Date().toISOString(),
     email: input.email ?? null,
     companyName: input.companyName ?? null,
+    role: input.role ?? null,
+    monthlySpendBand: input.monthlySpendBand ?? null,
     workload: input.workload,
     result: input.result,
     notes: input.notes ?? [],
@@ -71,6 +75,8 @@ export async function createReport(input: Omit<StoredReport, "id" | "createdAt">
         created_at: report.createdAt,
         email: report.email,
         company_name: report.companyName,
+        role: report.role,
+        monthly_spend_band: report.monthlySpendBand,
         workload: report.workload,
         result: report.result,
         notes: report.notes,
@@ -104,6 +110,8 @@ export async function getReport(id: string): Promise<StoredReport | null> {
           createdAt: String(row.created_at),
           email: (row.email as string | null) ?? null,
           companyName: (row.company_name as string | null) ?? null,
+          role: (row.role as string | null) ?? null,
+          monthlySpendBand: (row.monthly_spend_band as string | null) ?? null,
           workload: row.workload,
           result: row.result,
           notes: (row.notes as string[]) ?? [],
@@ -117,9 +125,11 @@ export async function getReport(id: string): Promise<StoredReport | null> {
 }
 
 export function toPublicReport(report: StoredReport): PublicReport {
-  const { email: _email, companyName: _companyName, ...rest } = report;
+  const { email: _email, companyName: _companyName, role: _role, monthlySpendBand: _band, ...rest } = report;
   void _email;
   void _companyName;
+  void _role;
+  void _band;
   return rest;
 }
 

@@ -15,13 +15,33 @@ export const ProviderIdSchema = z.enum([
   "groq",
 ] satisfies [ProviderId, ...ProviderId[]]);
 
+export const TaskTypeSchema = z.enum([
+  "chat",
+  "classification_extraction",
+  "summarisation",
+  "code_generation",
+  "rag_qa",
+  "agentic_multi_step",
+]);
+
+export const QualityRequirementSchema = z.enum([
+  "must_stay_frontier",
+  "good_enough_is_fine",
+  "cheapest_that_works",
+]);
+
 export const FieldSourceSchema = z.enum(["stated", "inferred"]);
 export type FieldSource = z.infer<typeof FieldSourceSchema>;
 
 /** Manual/structured workload line input (used by form + engine). */
 export const WorkloadLineInputSchema = z.object({
   label: z.string().min(1).max(120),
+  taskType: TaskTypeSchema.default("chat"),
+  qualityRequirement: QualityRequirementSchema.default("good_enough_is_fine"),
   modelId: z.string().min(1).max(120),
+  requestsPerMonth: nonNegativeInt.optional(),
+  avgInputTokens: nonNegativeInt.optional(),
+  avgOutputTokens: nonNegativeInt.optional(),
   inputTokensPerMonth: nonNegativeInt,
   outputTokensPerMonth: nonNegativeInt,
   cacheHitRatePct: pct,
@@ -45,32 +65,29 @@ export const WorkloadInputSchema = z.object({
 });
 export type WorkloadInput = z.infer<typeof WorkloadInputSchema>;
 
-/** Per-field provenance for LLM intake output. */
-export const WorkloadLineSourcesSchema = z.object({
-  label: FieldSourceSchema,
-  modelId: FieldSourceSchema,
-  inputTokensPerMonth: FieldSourceSchema,
-  outputTokensPerMonth: FieldSourceSchema,
-  cacheHitRatePct: FieldSourceSchema,
-  easySharePct: FieldSourceSchema,
-  batchSharePct: FieldSourceSchema,
-});
-export type WorkloadLineSources = z.infer<typeof WorkloadLineSourcesSchema>;
-
+/** LLM intake: the model must emit field-level source metadata. */
 export const IntakeLineSchema = z.object({
   line: WorkloadLineInputSchema,
-  sources: WorkloadLineSourcesSchema,
+  sources: z.object({
+    label: FieldSourceSchema,
+    taskType: FieldSourceSchema,
+    qualityRequirement: FieldSourceSchema,
+    modelId: FieldSourceSchema,
+    requestsPerMonth: FieldSourceSchema.optional(),
+    avgInputTokens: FieldSourceSchema.optional(),
+    avgOutputTokens: FieldSourceSchema.optional(),
+    inputTokensPerMonth: FieldSourceSchema,
+    outputTokensPerMonth: FieldSourceSchema,
+    cacheHitRatePct: FieldSourceSchema,
+    easySharePct: FieldSourceSchema,
+    batchSharePct: FieldSourceSchema,
+  }),
 });
 export type IntakeLine = z.infer<typeof IntakeLineSchema>;
 
-/**
- * LLM intake response contract (server-side only).
- * - `lines[].sources.*` marks each field as inferred vs explicitly stated.
- * - The UI must surface inferred values for review before calculation.
- */
 export const IntakeResponseSchema = z.object({
-  lines: z.array(IntakeLineSchema).min(1).max(10),
-  notes: z.array(z.string().max(500)).max(20).default([]),
+  lines: z.array(IntakeLineSchema).min(1).max(20),
+  notes: z.array(z.string().max(300)).max(20).default([]),
 });
 export type IntakeResponse = z.infer<typeof IntakeResponseSchema>;
 

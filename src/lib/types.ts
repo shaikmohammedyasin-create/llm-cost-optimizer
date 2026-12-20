@@ -12,6 +12,19 @@ export type ProviderId =
 
 export type Tier = "flagship" | "mid" | "smallest";
 
+export type TaskType =
+  | "chat"
+  | "classification_extraction"
+  | "summarisation"
+  | "code_generation"
+  | "rag_qa"
+  | "agentic_multi_step";
+
+export type QualityRequirement =
+  | "must_stay_frontier"
+  | "good_enough_is_fine"
+  | "cheapest_that_works";
+
 export interface ModelSpec {
   /** Stable model id, e.g. "gpt-6.3-astra". */
   id: string;
@@ -23,9 +36,9 @@ export interface ModelSpec {
   outputCentsPerMtok: number;
   /** Cache-READ price in integer cents/MTok, or null if the provider has no prompt caching. */
   cacheReadCentsPerMtok: number | null;
-  /** Cache-WRITE price in integer cents/MTok, or null. (Advisory only; write cost is amortised and excluded from the caching lever — documented assumption.) */
+  /** Cache-WRITE price in integer cents/MTok, or null. (Advisory only; write cost is amortised and excluded from the caching lever - documented assumption.) */
   cacheWriteCentsPerMtok: number | null;
-  /** Batch discount percentage 0–100 (e.g. 50 = 50% off), or null if no batch API. */
+  /** Batch discount percentage 0-100 (e.g. 50 = 50% off), or null if no batch API. */
   batchDiscountPct: number | null;
   /** Official pricing source URL. */
   source: string;
@@ -35,40 +48,43 @@ export interface ModelSpec {
 
 export interface WorkloadLine {
   label: string;
+  taskType: TaskType;
+  qualityRequirement: QualityRequirement;
+  /** Chosen model id from the registry. */
   modelId: string;
+  requestsPerMonth?: number;
+  avgInputTokens?: number;
+  avgOutputTokens?: number;
   inputTokensPerMonth: number;
   outputTokensPerMonth: number;
-  /** 0–100. Fraction of input tokens that would hit the prompt cache. */
+  /** 0-100. Percent of input tokens expected to hit prompt cache. */
   cacheHitRatePct: number;
-  /** 0–100. Fraction of traffic that is "easy" and can be routed to the smallest model. */
+  /** 0-100. Share of requests that are "easy" and can be routed to a smaller model. */
   easySharePct: number;
-  /** 0–100. Fraction of total traffic that is batch-eligible (total-traffic basis). Clamped so easySharePct + effective batch share <= 100 in the engine. */
+  /** 0-100. Share of requests that can be batched (async). */
   batchSharePct: number;
 }
 
 export interface LeverSettings {
-  /** Move all non-routed traffic down one tier (same provider). No-op at smallest tier. */
+  /** Apply model-downgrade lever (remaining traffic moves down one tier). */
   downgrade: boolean;
-  /** Route the easy-share traffic to the smallest model in the provider. */
+  /** Apply routing lever (easyShare routed to smallest same-provider model). */
   routing: boolean;
-  /** Price cache-hit input tokens at the cache-READ rate. No-op if provider lacks caching. */
+  /** Apply prompt-caching lever (cacheHitRate on remaining standard input). */
   caching: boolean;
-  /** Apply the provider's batch discount to the batch-eligible segment. No-op if provider lacks batch. */
+  /** Apply batch lever (batchShare on remaining traffic, clamped vs easyShare). */
   batch: boolean;
-  /**
-   * Meterline flat discount on the optimised total. Assumption (not verified pricing) —
-   * the lever output is always labelled as an assumption.
-   */
+  /** 0-100. Meterline flat discount applied ONCE at workload level (labeled assumption). */
   meterlineDiscountPct: number;
 }
 
-export interface LeverSavings {
+export interface LeverBreakdown {
   downgradeCents: number;
   routingCents: number;
   cachingCents: number;
   batchCents: number;
+  /** Always 0 at line level (meterline is applied at workload level). Present for explicitness. */
   meterlineCents: number;
-  /** Sum of the five levers. Equals baselineCents - optimisedCents exactly. */
   totalSavingsCents: number;
 }
 
@@ -78,17 +94,15 @@ export interface LineResult {
   baselineCents: number;
   optimisedCents: number;
   savingsCents: number;
-  levers: LeverSavings;
-  /** Human-readable notes: clamps, unsupported features, assumptions. */
+  levers: LeverBreakdown;
   notes: string[];
 }
 
 export interface WorkloadResult {
+  lines: LineResult[];
   baselineCents: number;
   optimisedCents: number;
   savingsCents: number;
-  /** Aggregate lever savings across lines (meterline applied once at workload level). */
-  levers: LeverSavings;
-  lines: LineResult[];
+  levers: LeverBreakdown;
   notes: string[];
 }

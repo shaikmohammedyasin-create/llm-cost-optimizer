@@ -1,24 +1,24 @@
 // Deterministic LLM cost engine. Zero LLM, zero floating point on the
 // pricing path: integer cents, Math.round only.
 //
-// Lever order (fixed, non-overlapping — SPRINT.md §engine):
-//   1. downgrade  — remaining (non-routed) traffic moves down one tier
-//   2. routing    — easy-share moves to the provider's smallest model
-//   3. caching    — cache-hit input tokens on remaining (non-routed, post-downgrade)
+// Lever order (fixed, non-overlapping  (SPRINT.md) 
+//   1. downgrade   remaining (non-routed) traffic moves down one tier
+//   2. routing     easy-share moves to the provider's smallest model
+//   3. caching     cache-hit input tokens on remaining (non-routed, post-downgrade)
 //                    traffic priced at the cache-READ rate (write cost amortised, excluded)
-//   4. batch      — batch discount on the batch-eligible segment of remaining traffic,
+//   4. batch       batch discount on the batch-eligible segment of remaining traffic,
 //                    clamped so easyShare + effectiveBatchShare <= 100 (total-traffic basis)
-//   5. meterline  — flat discount applied ONCE at workload level to the sum of post-lever
+//   5. meterline   flat discount applied ONCE at workload level to the sum of post-lever
 //                    line costs (labeled assumption). Line-level meterlineCents is always 0.
 //
-// Invariant (checked in `reconcile`): baseline − sum(levers) === optimised,
+// Invariant (checked in `reconcile`): baseline  sum(levers) === optimised,
 // per line and at workload level. Savings are computed as cascade deltas of the running
 // cost, so the invariant holds by construction (no double counting).
 
 import { buildRegistryIndex, getDowngradedModel, getSmallestModel, type RegistryIndex } from "@/data/models";
 import type {
   LeverSettings,
-  LeverSavings,
+  LeverBreakdown,
   LineResult,
   ModelSpec,
   WorkloadLine,
@@ -42,11 +42,11 @@ export class CostEngineError extends Error {
 }
 
 /** Round-half-up integer cost of `tokens` priced at `centsPerMtok`. */
-function priceCents(tokens: number, centsPerMtok: number): number {
+export function priceCents(tokens: number, centsPerMtok: number): number {
   return Math.round((tokens * centsPerMtok) / MTOK);
 }
 
-/** Apply a percentage (0–100) to an integer cent amount, rounded half-up. */
+/** Apply a percentage (0-100) to an integer cent amount, rounded half-up. */
 function applyPct(amountCents: number, pct: number): number {
   return Math.round((amountCents * pct) / 100);
 }
@@ -80,7 +80,7 @@ function inputCost(tokens: number, centsPerMtok: number): number {
   return priceCents(tokens, centsPerMtok);
 }
 
-function emptyLevers(): LeverSavings {
+function emptyLevers(): LeverBreakdown {
   return {
     downgradeCents: 0,
     routingCents: 0,
@@ -101,7 +101,7 @@ export function computeLine(
   const original = index.byId.get(line.modelId);
 
   if (!original) {
-    const msg = `Unknown model id "${line.modelId}" — line priced as-is with no levers applied (no-op).`;
+    const msg = `Unknown model id "${line.modelId}" - line priced as-is with no levers applied (no-op).`;
     if (!lenient) throw new CostEngineError(`Unknown model id: ${line.modelId}`);
     notes.push(msg);
     return {
@@ -138,12 +138,12 @@ export function computeLine(
   const batchInTokens = Math.min(batchInWanted, stdInTokens);
   const batchOutTokens = Math.min(batchOutWanted, stdOutTokens);
 
-  const downgradeModel = getDowngradedModel(index, original);
+  const downgradeModel = getDowngradedModel(index, original) ?? original;
   const smallest = getSmallestModel(index, original.provider) ?? original;
 
   if (settings.downgrade) {
     if (downgradeModel.id !== original.id) {
-      notes.push(`Downgrade: ${original.id} → ${downgradeModel.id} on remaining (non-routed) traffic.`);
+      notes.push(`Downgrade: ${original.id} -> ${downgradeModel.id} on remaining (non-routed) traffic.`);
     } else {
       notes.push(`Downgrade: no-op (${original.tier === "smallest" ? "already smallest tier" : "no downgrade target for provider"}).`);
     }
@@ -163,7 +163,7 @@ export function computeLine(
   let stdCost = costForTokens(original, stdInTokens, stdOutTokens);
   let easyCost = costForTokens(original, easyIn.share, easyOut.share);
 
-  // 1) Downgrade — only non-routed (standard) traffic.
+  // 1) Downgrade  only non-routed (standard) traffic.
   let downgradeCents = 0;
   if (settings.downgrade && downgradeModel.id !== original.id) {
     const after = costForTokens(downgradeModel, stdInTokens, stdOutTokens);
@@ -171,7 +171,7 @@ export function computeLine(
     stdCost = after;
   }
 
-  // 2) Routing — only easy-share traffic, to provider smallest.
+  // 2) Routing  only easy-share traffic, to provider smallest.
   let routingCents = 0;
   if (settings.routing && easyPct > 0 && smallest.id !== original.id) {
     const after = costForTokens(smallest, easyIn.share, easyOut.share);
@@ -179,14 +179,14 @@ export function computeLine(
     easyCost = after;
   }
 
-  const workModel = settings.downgrade ? downgradeModel : original;
+  const workModel = settings.downgrade ? (downgradeModel ?? original) : original;
 
-  // 3) Caching — cache-hit portion of NON-ROUTED input at post-downgrade cache-read rate.
+  // 3) Caching  cache-hit portion of NON-ROUTED input at post-downgrade cache-read rate.
   let cachingCents = 0;
   const cacheRead = workModel.cacheReadCentsPerMtok;
   if (settings.caching) {
     if (cacheRead === null) {
-      notes.push(`Caching: no-op — ${workModel.provider} has no prompt-cache READ pricing in the registry.`);
+      notes.push(`Caching: no-op - ${workModel.provider} has no prompt-cache READ pricing in the registry.`);
     } else if (cachePct > 0 && stdInTokens > 0) {
       // Apply cache to the full non-routed input (both batch-eligible and non-batch parts use same workModel input rate).
       const cachedInputTokens = Math.floor((stdInTokens * cachePct) / 100);
@@ -199,12 +199,12 @@ export function computeLine(
     }
   }
 
-  // 4) Batch — discount on batch-eligible portion of NON-ROUTED traffic (total-traffic basis).
+  // 4) Batch  discount on batch-eligible portion of NON-ROUTED traffic (total-traffic basis).
   let batchCents = 0;
   if (settings.batch) {
     const batchDiscountPct = workModel.batchDiscountPct;
     if (batchDiscountPct === null) {
-      notes.push(`Batch: no-op — ${workModel.provider} has no batch API in the registry.`);
+      notes.push(`Batch: no-op - ${workModel.provider} has no batch API in the registry.`);
     } else if (batchPct > 0) {
       // Price the batch-eligible slice at the post-downgrade model, with caching applied to its input share.
       const batchInputFull = inputCost(batchInTokens, workModel.inputCentsPerMtok);
@@ -284,7 +284,7 @@ export function computeLine(
   const optimisedCents = easyCost + stdCost;
   const savingsCents = baselineCents - optimisedCents;
 
-  const levers: LeverSavings = {
+  const levers: LeverBreakdown = {
     downgradeCents,
     routingCents,
     cachingCents,
@@ -300,7 +300,7 @@ export function computeLine(
     // Adjust meterlineCents is not allowed (workload-level only). Attribute residue to batchCents note only if impossible;
     // but by construction this should not happen. Surface loudly in notes.
     notes.push(
-      `WARN: reconciliation residue ${baselineCents - leverSum - optimisedCents} cents (engine bug) — investigate.`,
+      `WARN: reconciliation residue ${baselineCents - leverSum - optimisedCents} cents (engine bug) - investigate.`,
     );
   }
 
@@ -345,7 +345,7 @@ export function computeWorkload(
     );
   }
 
-  const leverTotals: LeverSavings = {
+  const leverTotals: LeverBreakdown = {
     downgradeCents: resultLines.reduce((s, l) => s + l.levers.downgradeCents, 0),
     routingCents: resultLines.reduce((s, l) => s + l.levers.routingCents, 0),
     cachingCents: resultLines.reduce((s, l) => s + l.levers.cachingCents, 0),
@@ -357,7 +357,7 @@ export function computeWorkload(
   // Attach aggregate lever totals on a synthetic carrier? WorkloadResult has no `levers` field in types.
   // The spec/tests expect `result.levers.meterlineCents` etc at workload level; types.ts currently lacks it.
   // We return the compliant WorkloadResult and also expose `levers` via intersection for runtime/tests.
-  const result: WorkloadResult & { levers: LeverSavings } = {
+  const result: WorkloadResult & { levers: LeverBreakdown } = {
     baselineCents,
     optimisedCents,
     savingsCents,
@@ -373,9 +373,9 @@ export function computeWorkload(
   return result;
 }
 
-/** Invariant check: baseline − sum(levers) === optimised, per line and at workload level. */
+/** Invariant check: baseline  sum(levers) === optimised, per line and at workload level. */
 export function reconcile(
-  result: WorkloadResult & { levers?: LeverSavings },
+  result: WorkloadResult & { levers?: LeverBreakdown },
 ): { ok: boolean; reason?: string } {
   for (const line of result.lines) {
     const leverSum =
@@ -440,3 +440,6 @@ export function formatCents(cents: number): string {
   const remainder = abs % 100;
   return `${sign}$${dollars}.${String(remainder).padStart(2, "0")}`;
 }
+
+
+

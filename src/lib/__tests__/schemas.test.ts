@@ -9,7 +9,12 @@ describe("LLM intake output schema validation", () => {
         {
           line: {
             label: "Support bot",
+            taskType: "chat",
+            qualityRequirement: "good_enough_is_fine",
             modelId: "gpt-6.3-astra",
+            requestsPerMonth: 100000,
+            avgInputTokens: 12,
+            avgOutputTokens: 3,
             inputTokensPerMonth: 1200000,
             outputTokensPerMonth: 300000,
             cacheHitRatePct: 40,
@@ -18,7 +23,12 @@ describe("LLM intake output schema validation", () => {
           },
           sources: {
             label: "stated",
+            taskType: "stated",
+            qualityRequirement: "inferred",
             modelId: "inferred",
+            requestsPerMonth: "stated",
+            avgInputTokens: "inferred",
+            avgOutputTokens: "inferred",
             inputTokensPerMonth: "inferred",
             outputTokensPerMonth: "inferred",
             cacheHitRatePct: "inferred",
@@ -36,6 +46,8 @@ describe("LLM intake output schema validation", () => {
       expect(parsed.data.lines[0].sources.modelId).toBe("inferred");
       expect(parsed.data.lines[0].sources.easySharePct).toBe("stated");
       expect(parsed.data.lines[0].line.inputTokensPerMonth).toBe(1200000);
+      expect(parsed.data.lines[0].line.taskType).toBe("chat");
+      expect(parsed.data.lines[0].line.qualityRequirement).toBe("good_enough_is_fine");
     }
   });
 
@@ -45,7 +57,9 @@ describe("LLM intake output schema validation", () => {
         {
           line: {
             label: "Hallucinated",
-            modelId: "gpt-999-ultra", // syntactically fine string, but values below are invalid
+            taskType: "nope",
+            qualityRequirement: "maybe",
+            modelId: "gpt-999-ultra",
             inputTokensPerMonth: -500,
             outputTokensPerMonth: 10.5,
             cacheHitRatePct: 140,
@@ -53,7 +67,9 @@ describe("LLM intake output schema validation", () => {
             batchSharePct: 999,
           },
           sources: {
-            label: "guessed", // invalid enum
+            label: "guessed",
+            taskType: "guessed",
+            qualityRequirement: "guessed",
             modelId: "inferred",
             inputTokensPerMonth: "inferred",
             outputTokensPerMonth: "inferred",
@@ -81,6 +97,8 @@ describe("WorkloadLineInputSchema", () => {
     expect(
       WorkloadLineInputSchema.safeParse({
         label: "ok",
+        taskType: "chat",
+        qualityRequirement: "good_enough_is_fine",
         modelId: "gpt-6.3-astra",
         inputTokensPerMonth: 1.2,
         outputTokensPerMonth: 0,
@@ -93,6 +111,8 @@ describe("WorkloadLineInputSchema", () => {
     expect(
       WorkloadLineInputSchema.safeParse({
         label: "ok",
+        taskType: "chat",
+        qualityRequirement: "good_enough_is_fine",
         modelId: "gpt-6.3-astra",
         inputTokensPerMonth: 100,
         outputTokensPerMonth: 0,

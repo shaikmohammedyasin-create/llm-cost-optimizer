@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import { WorkloadInputSchema } from "@/lib/schemas";
 import { computeWorkload } from "@/lib/cost-engine";
@@ -8,6 +8,8 @@ import { sendReportEmail } from "@/lib/email";
 const BodySchema = WorkloadInputSchema.extend({
   email: z.string().email().optional().or(z.literal("")),
   companyName: z.string().max(120).optional().or(z.literal("")),
+  role: z.string().max(120).optional().or(z.literal("")),
+  monthlySpendBand: z.enum(["under_100", "100_1000", "1000_10000", "10000_plus"]).optional().or(z.literal("")),
 });
 
 export async function POST(request: Request) {
@@ -21,7 +23,7 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload.", issues: parsed.error.flatten() }, { status: 400 });
   }
-  const { email, companyName, ...workload } = parsed.data;
+  const { email, companyName, role, monthlySpendBand, ...workload } = parsed.data;
 
   let result;
   try {
@@ -33,6 +35,8 @@ export async function POST(request: Request) {
   const report = await createReport({
     email: email || null,
     companyName: companyName || null,
+    role: role || null,
+    monthlySpendBand: monthlySpendBand || null,
     workload,
     result,
     notes: [],
