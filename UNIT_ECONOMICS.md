@@ -30,6 +30,23 @@
 
 - If 1% of 1,000 monthly reports are >$1000/mo and 10% of those become qualified leads (1 lead), CAC is ~$1 infra + outreach time. A single consulting/commit deal covers MVP costs.
 
+## Cost-per-1,000-reports rollup
+
+- 1,000 reports x ~$0.001 total variable cost = **~$1.00** per 1,000 reports (hosting-dominated; intake is optional).
+- Intake-only bound: 1,000 x $0.00033 = ~$0.33, which is ~7% of the $5/day hard cap, so the cap binds long before volume does.
+- Fixed cost during MVP is ~$0 (free tiers); the real cost is pricing-sync labor and outreach time, not compute.
+
+## Value per qualified lead
+
+- A qualified lead is a >$1,000/mo baseline workload. Meterline's offer is committed capacity + optimization, so a plausible first deal is a ~$250 consulting sprint followed by >=$1,200/mo committed usage.
+- At 1 lead per 1,000 reports, the infra cost to produce that lead is ~$1.00. The $250 sprint is 250x that; the first month of committed usage alone is 1,200x.
+- Conclusion: a single qualified lead at this conversion rate (1 in 1,000 reports) is already worth 250x+ its variable cost; revenue is constrained by lead volume, not by variable cost.
+
+## What we deliberately will not spend (MVP)
+
+- No paid ads, no login/session infra, no second LLM tier: each costs more than it adds before the first ~100 leads.
+- Marketing spend unlocks only when the share-link loop produces a stable leads/week North Star signal.
+
 ## Sensitivities
 
 - Abuse/spam can raise LLM cost (controlled by cap/rate limit).

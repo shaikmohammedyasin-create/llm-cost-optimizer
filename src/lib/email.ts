@@ -9,7 +9,7 @@ export async function sendReportEmail(params: {
 }): Promise<{ sent: boolean; reason?: string }> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM || "onboarding@resend.dev";
-  if (!key) return { sent: false, reason: "RESEND_API_KEY not set" };
+  if (!key) return { sent: false, reason: "Email sending is not configured." };
   try {
     const resend = new Resend(key);
     await resend.emails.send({
@@ -27,6 +27,7 @@ export async function sendReportEmail(params: {
     });
     return { sent: true };
   } catch (err) {
-    return { sent: false, reason: err instanceof Error ? err.message : "send failed" };
+    console.error("[email] send failed:", err);
+    return { sent: false, reason: "Email sending failed. Your share link still works." };
   }
 }

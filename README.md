@@ -2,6 +2,19 @@
 
 Deterministic LLM workload cost optimizer built for the Meterline / Credex Round-1 build sprint. It models baseline vs optimized monthly spend using explicit, sourced levers (model downgrade, routing, prompt caching, batch, and a labeled Meterline flat-discount assumption). **No LLM is used for cost math.**
 
+## Screenshots
+
+| Landing (desktop 1440px) | Results (desktop 1440px) | Results (mobile 375px) |
+| --- | --- | --- |
+| ![Landing, desktop](public/screenshots/home-desktop.png) | ![Results, desktop](public/screenshots/results-desktop.png) | ![Results, mobile](public/screenshots/results-mobile.png) |
+
+Screenshots are captured from the running app (`npm run dev`) with a seeded two-line workload (support bot + RAG assistant), all levers on, and a 10% Meterline discount. They live in `public/screenshots/` and are re-rendered from real DOM state — no mocked panels.
+
+## Demo & live app
+
+- **Demo video:** _link to be added before submission — screen recording of plain-English intake → results → share-link flow._
+- **Live URL:** _posted here after deploy (see `DEPLOY.md`): Vercel app + Supabase project._
+
 ## What works now (2026-12-20)
 
 - [x] Next.js 16 + TypeScript strict + Tailwind scaffold
@@ -61,6 +74,22 @@ npm run build -- --webpack
 ## Environment
 
 See `.env.example`. The app must run with AI/DB/email turned off (manual form + local fallback); keys are server-only when used.
+
+## Five key decisions
+
+1. **No LLM in the cost math.** All spend numbers come from the deterministic integer-cents engine; the LLM only parses the plain-English intake description server-side.
+2. **Fixed, non-overlapping lever cascade.** `downgrade → routing → caching → batch → Meterline discount`, each lever saving against the post-previous-lever cost, so reconciliation holds by construction.
+3. **Meterline discount is a labeled assumption, not a verified rate.** Applied once at workload level; per-line `meterlineCents` stays 0 to avoid double counting.
+4. **Unverified capabilities stay no-op.** Groq cache/batch discounts are `null` until the providers publish verified rates — the engine never guesses pricing.
+5. **PII stripped at the store boundary.** `toPublicReport` removes `email`, `companyName`, `role`, `monthlySpendBand` before anything reaches the API JSON, SSR HTML, or share page.
+
+## Attribution & inspiration
+
+- **LiteLLM** — provider/model registry and pricing-table patterns.
+- **Portkey** — routing, caching, and batch-savings optimization concepts.
+- **Helicone** — LLM spend observability and per-feature cost breakdown presentation.
+- **OpenRouter** — cross-provider pricing aggregation approach.
+- **TokenTally** — token-level cost accounting.
 
 ## License / submission
 

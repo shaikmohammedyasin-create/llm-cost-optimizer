@@ -47,3 +47,6 @@ next-env.d.ts
 # local report fallback
 .data/
 
+# local execution ledger / scratch (never committed)
+.plan/
+

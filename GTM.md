@@ -30,6 +30,14 @@ Squeeze is a transparent LLM cost optimizer: deterministic math, sourced pricing
 - Price-drop / pricing-change watchlist signup (for <$50/mo or any user).
 - Re-run report when models/pricing change; shareable report links.
 
+## First-30-day success metrics
+
+- Activation: >=50% of sessions that open the calculator reach a completed result (baseline + levers visible) within 3 minutes.
+- Value moment: >=20% of completed results are shared or trigger post-results email capture.
+- Lead quality: >=5 Meterline-qualified workloads (>$1,000/mo baseline) per week from share links + founder outreach.
+- Cost guardrail: LLM intake spend stays under the $5/day hard cap on >=95% of active days; fallback fires without user-visible errors or env-var leakage.
+- Trust: zero unexplained pricing changes; every registry entry carries a source URL + checked date.
+
 ## Risks
 
 - Pricing changes frequently (mitigate with source stamps + refresh script).

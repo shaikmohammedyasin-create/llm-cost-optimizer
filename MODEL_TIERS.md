@@ -1,4 +1,4 @@
-﻿# Model Tiers
+# Model Tiers
 
 > Quality tiers group models by task fit (not by vendor marketing). Use tiers to pick the cheapest model that still meets the task's quality bar. Source pricing: see `PRICING_SOURCES.md` (checked 2026-12-20).
 

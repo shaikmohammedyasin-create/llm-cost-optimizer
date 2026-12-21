@@ -220,12 +220,12 @@ export function Calculator() {
             <button key={ex} type="button" onClick={() => setDescription(ex)} className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50 text-left">{ex.slice(0, 72)}...</button>
           ))}
         </div>
-        <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1500} rows={4} className="mt-4 w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500" placeholder="e.g. We run a support bot on Claude Sonnet, about 100k requests/month at 100 input and 30 output tokens each..." />
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1500} rows={4} aria-label="Describe your LLM workload" className="mt-4 w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500" placeholder="e.g. We run a support bot on Claude Sonnet, about 100k requests/month at 100 input and 30 output tokens each..." />
         <div className="mt-3 flex items-center gap-3 flex-wrap">
           <button type="button" onClick={runIntake} disabled={intakeLoading || !description.trim()} className="rounded-full bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50">{intakeLoading ? "Structuring..." : "Structure my workload"}</button>
           <span className="text-xs text-zinc-500">{description.length}/1500 · server-side only · $5/day cap · falls back to manual</span>
         </div>
-        {intakeMsg && <p className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">{intakeMsg}</p>}
+        {intakeMsg && <p role="status" aria-live="polite" className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">{intakeMsg}</p>}
       </section>
 
       <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
@@ -247,39 +247,39 @@ export function Calculator() {
                 {lines.length > 1 && <button type="button" onClick={() => removeLine(i)} className="text-xs text-zinc-500 hover:text-red-600">Remove</button>}
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <label className="text-sm"><span className="text-zinc-700">Label {l.inferred?.label && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.label} onChange={(e) => updateLine(i, { label: e.target.value })} /></label>
-                <label className="text-sm"><span className="text-zinc-700">Task type {l.inferred?.taskType && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span>
-                  <select className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.taskType} onChange={(e) => updateLine(i, { taskType: e.target.value as TaskType })}>
+                <label htmlFor={`line-${i}-label`} className="text-sm"><span className="text-zinc-700">Label {l.inferred?.label && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input id={`line-${i}-label`} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.label} onChange={(e) => updateLine(i, { label: e.target.value })} /></label>
+                <label htmlFor={`line-${i}-task-type`} className="text-sm"><span className="text-zinc-700">Task type {l.inferred?.taskType && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span>
+                  <select id={`line-${i}-task-type`} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.taskType} onChange={(e) => updateLine(i, { taskType: e.target.value as TaskType })}>
                     {TASK_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                   </select>
                 </label>
-                <label className="text-sm"><span className="text-zinc-700">Quality requirement {l.inferred?.qualityRequirement && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span>
-                  <select className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.qualityRequirement} onChange={(e) => updateLine(i, { qualityRequirement: e.target.value as QualityRequirement })}>
+                <label htmlFor={`line-${i}-quality`} className="text-sm"><span className="text-zinc-700">Quality requirement {l.inferred?.qualityRequirement && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span>
+                  <select id={`line-${i}-quality`} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.qualityRequirement} onChange={(e) => updateLine(i, { qualityRequirement: e.target.value as QualityRequirement })}>
                     {QUALITY_OPTIONS.map((q) => <option key={q.value} value={q.value}>{q.label}</option>)}
                   </select>
                 </label>
-                <label className="text-sm"><span className="text-zinc-700">Model {l.inferred?.modelId && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span>
-                  <select className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.modelId} onChange={(e) => updateLine(i, { modelId: e.target.value })}>
+                <label htmlFor={`line-${i}-model`} className="text-sm"><span className="text-zinc-700">Model {l.inferred?.modelId && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span>
+                  <select id={`line-${i}-model`} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.modelId} onChange={(e) => updateLine(i, { modelId: e.target.value })}>
                     {MODEL_OPTIONS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
                   </select>
                 </label>
-                <label className="text-sm"><span className="text-zinc-700">Requests / month {l.inferred?.requestsPerMonth && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input type="number" min={0} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.requestsPerMonth ?? 0} onChange={(e) => updateLine(i, { requestsPerMonth: n(Number(e.target.value)) })} /></label>
-                <label className="text-sm"><span className="text-zinc-700">Avg input tokens / request {l.inferred?.avgInputTokens && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input type="number" min={0} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.avgInputTokens ?? 0} onChange={(e) => updateLine(i, { avgInputTokens: n(Number(e.target.value)) })} /></label>
-                <label className="text-sm"><span className="text-zinc-700">Avg output tokens / request {l.inferred?.avgOutputTokens && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input type="number" min={0} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.avgOutputTokens ?? 0} onChange={(e) => updateLine(i, { avgOutputTokens: n(Number(e.target.value)) })} /></label>
-                <label className="text-sm"><span className="text-zinc-700">Input tokens / month (derived) {l.inferred?.inputTokensPerMonth && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input type="number" min={0} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.inputTokensPerMonth} onChange={(e) => updateLine(i, { inputTokensPerMonth: n(Number(e.target.value)) })} /></label>
-                <label className="text-sm"><span className="text-zinc-700">Output tokens / month (derived) {l.inferred?.outputTokensPerMonth && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input type="number" min={0} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.outputTokensPerMonth} onChange={(e) => updateLine(i, { outputTokensPerMonth: n(Number(e.target.value)) })} /></label>
-                <label className="text-sm"><span className="text-zinc-700">Cache hit % {l.inferred?.cacheHitRatePct && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input type="number" min={0} max={100} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.cacheHitRatePct} onChange={(e) => updateLine(i, { cacheHitRatePct: pct(Number(e.target.value)) })} /></label>
-                <label className="text-sm"><span className="text-zinc-700">Easy/routable % {l.inferred?.easySharePct && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input type="number" min={0} max={100} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.easySharePct} onChange={(e) => updateLine(i, { easySharePct: pct(Number(e.target.value)) })} /></label>
-                <label className="text-sm"><span className="text-zinc-700">Batch-eligible % {l.inferred?.batchSharePct && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input type="number" min={0} max={100} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.batchSharePct} onChange={(e) => updateLine(i, { batchSharePct: pct(Number(e.target.value)) })} /></label>
+                <label htmlFor={`line-${i}-requests`} className="text-sm"><span className="text-zinc-700">Requests / month {l.inferred?.requestsPerMonth && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input id={`line-${i}-requests`} type="number" min={0} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.requestsPerMonth ?? 0} onChange={(e) => updateLine(i, { requestsPerMonth: n(Number(e.target.value)) })} /></label>
+                <label htmlFor={`line-${i}-avg-input`} className="text-sm"><span className="text-zinc-700">Avg input tokens / request {l.inferred?.avgInputTokens && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input id={`line-${i}-avg-input`} type="number" min={0} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.avgInputTokens ?? 0} onChange={(e) => updateLine(i, { avgInputTokens: n(Number(e.target.value)) })} /></label>
+                <label htmlFor={`line-${i}-avg-output`} className="text-sm"><span className="text-zinc-700">Avg output tokens / request {l.inferred?.avgOutputTokens && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input id={`line-${i}-avg-output`} type="number" min={0} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.avgOutputTokens ?? 0} onChange={(e) => updateLine(i, { avgOutputTokens: n(Number(e.target.value)) })} /></label>
+                <label htmlFor={`line-${i}-input-month`} className="text-sm"><span className="text-zinc-700">Input tokens / month (derived) {l.inferred?.inputTokensPerMonth && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input id={`line-${i}-input-month`} type="number" min={0} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.inputTokensPerMonth} onChange={(e) => updateLine(i, { inputTokensPerMonth: n(Number(e.target.value)) })} /></label>
+                <label htmlFor={`line-${i}-output-month`} className="text-sm"><span className="text-zinc-700">Output tokens / month (derived) {l.inferred?.outputTokensPerMonth && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input id={`line-${i}-output-month`} type="number" min={0} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.outputTokensPerMonth} onChange={(e) => updateLine(i, { outputTokensPerMonth: n(Number(e.target.value)) })} /></label>
+                <label htmlFor={`line-${i}-cache-hit`} className="text-sm"><span className="text-zinc-700">Cache hit % {l.inferred?.cacheHitRatePct && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input id={`line-${i}-cache-hit`} type="number" min={0} max={100} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.cacheHitRatePct} onChange={(e) => updateLine(i, { cacheHitRatePct: pct(Number(e.target.value)) })} /></label>
+                <label htmlFor={`line-${i}-easy-share`} className="text-sm"><span className="text-zinc-700">Easy/routable % {l.inferred?.easySharePct && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input id={`line-${i}-easy-share`} type="number" min={0} max={100} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.easySharePct} onChange={(e) => updateLine(i, { easySharePct: pct(Number(e.target.value)) })} /></label>
+                <label htmlFor={`line-${i}-batch-share`} className="text-sm"><span className="text-zinc-700">Batch-eligible % {l.inferred?.batchSharePct && <mark className="ml-1 rounded bg-amber-100 px-1 text-[10px]">inferred</mark>}</span><input id={`line-${i}-batch-share`} type="number" min={0} max={100} className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={l.batchSharePct} onChange={(e) => updateLine(i, { batchSharePct: pct(Number(e.target.value)) })} /></label>
               </div>
             </div>
           ))}
         </div>
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {(["downgrade","routing","caching","batch"] as const).map((k) => (
-            <label key={k} className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm"><input type="checkbox" checked={settings[k]} onChange={(e) => setSettings({ ...settings, [k]: e.target.checked })} /><span className="capitalize">{k}</span></label>
+            <label key={k} htmlFor={`lever-${k}`} className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm"><input id={`lever-${k}`} type="checkbox" checked={settings[k]} onChange={(e) => setSettings({ ...settings, [k]: e.target.checked })} /><span className="capitalize">{k}</span></label>
           ))}
-          <label className="text-sm rounded-lg border border-zinc-200 px-3 py-2"><span className="text-zinc-700">Meterline discount % (assumption)</span><input type="number" min={0} max={100} className="mt-1 w-full rounded-md border border-zinc-300 px-2 py-1" value={settings.meterlineDiscountPct} onChange={(e) => setSettings({ ...settings, meterlineDiscountPct: pct(Number(e.target.value)) })} /></label>
+          <label htmlFor="meterline-discount" className="text-sm rounded-lg border border-zinc-200 px-3 py-2"><span className="text-zinc-700">Meterline discount % (assumption)</span><input id="meterline-discount" type="number" min={0} max={100} className="mt-1 w-full rounded-md border border-zinc-300 px-2 py-1" value={settings.meterlineDiscountPct} onChange={(e) => setSettings({ ...settings, meterlineDiscountPct: pct(Number(e.target.value)) })} /></label>
         </div>
       </section>
 
@@ -296,7 +296,7 @@ export function Calculator() {
               <p className="font-medium">Honest take: savings are under $50/mo or your setup is already efficient.</p>
               <p className="mt-1">The estimate is real, but a full optimization workflow may not be worth it yet - focus on correctness first. Want a nudge when prices drop for your stack?</p>
               <div className="mt-3 flex gap-2 flex-wrap">
-                <input className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm" placeholder="you@company.com (price-drop alerts)" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input aria-label="Work email for price-drop alerts" className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm" placeholder="you@company.com (price-drop alerts)" value={email} onChange={(e) => setEmail(e.target.value)} />
                 <button type="button" onClick={saveReport} className="rounded-full bg-amber-900 px-4 py-2 text-sm text-white">Tell me when prices drop</button>
               </div>
             </div>
@@ -317,19 +317,29 @@ export function Calculator() {
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="rounded-2xl border border-zinc-200 bg-white p-5">
               <h3 className="font-semibold text-zinc-950">Baseline vs optimized</h3>
-              <div className="mt-4 h-64 min-w-0">
+              <div role="img" aria-label={`Bar chart of monthly cost. ${chartData.map((d) => `${d.name}: ${d.usd.toFixed(2)} US dollars`).join(". ")}`} className="mt-4 h-64 min-w-0">
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={1}>
                   <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis tickFormatter={(v) => `$${v}`} width={56} /><Tooltip formatter={(v) => `$${Number(v ?? 0).toFixed(2)}`} /><Bar dataKey="usd" fill="#059669" radius={[6,6,0,0]} /></BarChart>
                 </ResponsiveContainer>
               </div>
+              <table className="sr-only">
+                <caption>Monthly cost: baseline vs optimized</caption>
+                <thead><tr><th scope="col">Category</th><th scope="col">Cost (USD/mo)</th></tr></thead>
+                <tbody>{chartData.map((d) => <tr key={d.name}><th scope="row">{d.name}</th><td>{d.usd.toFixed(2)}</td></tr>)}</tbody>
+              </table>
             </div>
             <div className="rounded-2xl border border-zinc-200 bg-white p-5">
               <h3 className="font-semibold text-zinc-950">Savings by lever (monthly)</h3>
-              <div className="mt-4 h-64 min-w-0">
+              <div role="img" aria-label={`Bar chart of monthly savings by lever. ${leverChart.map((d) => `${d.name}: ${d.usd.toFixed(2)} US dollars`).join(". ")}`} className="mt-4 h-64 min-w-0">
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={1}>
                   <BarChart data={leverChart} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis tickFormatter={(v) => `$${v}`} width={56} /><Tooltip formatter={(v) => `$${Number(v ?? 0).toFixed(2)}`} /><Bar dataKey="usd" fill="#18181b" radius={[6,6,0,0]} /></BarChart>
                 </ResponsiveContainer>
               </div>
+              <table className="sr-only">
+                <caption>Monthly savings by lever (Meterline lever is a labeled assumption, applied once at workload level)</caption>
+                <thead><tr><th scope="col">Lever</th><th scope="col">Savings (USD/mo)</th></tr></thead>
+                <tbody>{leverChart.map((d) => <tr key={d.name}><th scope="row">{d.name}</th><td>{d.usd.toFixed(2)}</td></tr>)}</tbody>
+              </table>
               <p className="mt-2 text-xs text-zinc-500">Meterline lever is a labeled assumption, applied once at workload level.</p>
             </div>
           </div>
@@ -370,11 +380,11 @@ export function Calculator() {
             <h3 className="text-lg font-semibold text-zinc-950">Save / share this report</h3>
             <p className="mt-1 text-sm text-zinc-600">Email capture is optional and happens only after results. The shareable link strips email/company name.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="text-sm"><span className="text-zinc-700">Work email (optional)</span><input className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" /></label>
-              <label className="text-sm"><span className="text-zinc-700">Company (optional, private)</span><input className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Acme Inc." /></label>
-              <label className="text-sm"><span className="text-zinc-700">Role (optional, private)</span><input className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={role} onChange={(e) => setRole(e.target.value)} placeholder="Founder / Eng / FinOps" /></label>
-              <label className="text-sm"><span className="text-zinc-700">Monthly LLM spend band (optional)</span>
-                <select className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={monthlySpendBand} onChange={(e) => setMonthlySpendBand(e.target.value)}>
+              <label htmlFor="lead-email" className="text-sm"><span className="text-zinc-700">Work email (optional)</span><input id="lead-email" className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" /></label>
+              <label htmlFor="lead-company" className="text-sm"><span className="text-zinc-700">Company (optional, private)</span><input id="lead-company" className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Acme Inc." /></label>
+              <label htmlFor="lead-role" className="text-sm"><span className="text-zinc-700">Role (optional, private)</span><input id="lead-role" className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={role} onChange={(e) => setRole(e.target.value)} placeholder="Founder / Eng / FinOps" /></label>
+              <label htmlFor="lead-spend-band" className="text-sm"><span className="text-zinc-700">Monthly LLM spend band (optional)</span>
+                <select id="lead-spend-band" className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2" value={monthlySpendBand} onChange={(e) => setMonthlySpendBand(e.target.value)}>
                   <option value="">Select...</option>
                   <option value="under_100">Under $100/mo</option>
                   <option value="100_1000">$100-$1,000/mo</option>
@@ -387,8 +397,8 @@ export function Calculator() {
               <button type="button" onClick={saveReport} className="rounded-full bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white">Create share link {email ? "& email report" : ""}</button>
               {reportUrl && <a href={reportUrl} className="text-sm text-emerald-700 underline" target="_blank" rel="noreferrer">{reportUrl}</a>}
             </div>
-            {saveMsg && <p className="mt-2 text-sm text-zinc-700">{saveMsg}</p>}
-            {emailStatus && <p className="mt-1 text-sm text-zinc-600">{emailStatus}</p>}
+            {saveMsg && <p role="status" aria-live="polite" className="mt-2 text-sm text-zinc-700">{saveMsg}</p>}
+            {emailStatus && <p role="status" aria-live="polite" className="mt-1 text-sm text-zinc-600">{emailStatus}</p>}
           </div>
         </section>
       ) : (

@@ -16,7 +16,13 @@
 - Next.js added/maintains `AGENTS.md` nextjs-agent-rules block; treated as tool-generated file.
 
 ## 2026-12-20 (cont.)
-- Implemented 70% sprint: intake API, report/share APIs, calculator UI, charts, CTAs, env-gated DB/email adapters.
-- Hardened pricing registry against verified official pages; removed unverified DeepSeek mini.
-- Tests expanded to 28 (engine+schema+intake+PII).
 
+- Implemented 70% sprint: intake API, report/share APIs, calculator UI, charts, CTAs, env-gated DB/email.
+
+## 2026-12-21 (Day 2)
+
+- Expanded UNIT_ECONOMICS from 246 to 454 words with break-even logic, cost-per-1k-reports rollup, value-per-lead math, and what-we-will-not-spend MVP boundaries; all sections math-verified against existing numbers.
+- Rewrote RETRO from 5 short sections (209w total) to 5 x 150-400 word questions with the mojibake/BOM incident lesson, the cacheComponents lesson, and the master-to-main branch-rename lesson woven into each answer.
+- Verified all 10 required markdown word counts and constraint checks: GTM 361w (300-700 ok), UNIT_ECONOMICS 454w (>=300 ok), LANDING_COPY hero 5 words (<=10 ok), subhead ok, 5 FAQs ok, METRICS 276w (in 200-500 ok), TESTS 278w (>30 ok).
+- Marked T1 [x] in `.plan/day2-ledger.md` with word-count evidence; updated `.gitignore` to include `.plan/`.
+- Restarted `npm run dev` for screenshot capture; verified CI on `main` runs lint + typecheck + tests.

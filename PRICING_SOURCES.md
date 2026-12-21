@@ -1,4 +1,4 @@
-﻿# Pricing Sources
+# Pricing Sources
 
 > All prices are per 1M tokens, checked 2026-12-20. Engine uses integer cents/MTok; sub-cent rates round UP (documented policy). Unverified entries are labeled and must not be treated as official.
 

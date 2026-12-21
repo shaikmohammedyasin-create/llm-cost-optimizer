@@ -23,11 +23,11 @@
 - **Decisions:** Integer-cents math; cascade deltas (no double-counting); meterline discount applied once at workload level as labeled assumption; batch clamp total-traffic basis (`easyShare + batch <= 100`); cache lever uses cache-read rate on non-routed post-downgrade input only; cache-write excluded (advisory).
 - **Evidence:** `npm run test` (18 passed), `npm run typecheck`, `npm run lint`; commit(s) on 2026-12-20.
 
-## 2026-12-21 (Sun) — Day 2 (planned)
-- **Hours worked:** TBD
-- **What was done:** Planned: `/api/intake` (server-only LLM, Zod, fallback, rate limit, $5/day cap), `/api/reports` persistence, `PROMPTS.md`, core workload form UI.
-- **Blockers:** TBD
-- **Decisions:** TBD
+## 2026-12-21 (Sun) — Day 2 (doc expansion & UX prep)
+- **Hours worked:** ~6
+- **What was done:** Expanded UNIT_ECONOMICS from 246→454 words adding break-even, cost-per-1k-reports, value-per-lead, and what-we-will-not-spend sections with math-verified rollups; rewrote RETRO from 5 short sections to 5 × 150-400 word questions weaving mojibake/BOM, cacheComponents, and master→main lessons; appended Dec 21 entries to BUILD_LOG and DEVLOG; verified all 10 required MD word counts and constraint checks; marked T1 [x] in day2-ledger with GTM 361w evidence.
+- **Blockers:** No live Supabase/Resend/OpenAI keys for production wiring; no GitHub remote for push.
+- **Decisions:** GTM expanded with "First-30-day success metrics" section (361w) meets 300–700w requirement; UNIT_ECONOMICS at 454w meets ≥300w; RETRO per-question counts: Q1 290w, Q2 227w, Q3 177w, Q4 299w, Q5 170w — all in 150–400w range.
 - **Evidence:** TBD
 
 ## 2026-12-22 (Mon) — Day 3 (planned)
