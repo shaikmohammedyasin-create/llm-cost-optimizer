@@ -2,11 +2,11 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { sendReportEmail } from "@/lib/email";
 
 vi.mock("resend", () => ({
-  Resend: vi.fn().mockImplementation(() => ({
-    emails: {
+  Resend: class {
+    emails = {
       send: vi.fn().mockRejectedValue(new Error("ECONNRESET: internal transport detail")),
-    },
-  })),
+    };
+  },
 }));
 
 const ENV_NAMES = ["RESEND_API_KEY", "EMAIL_FROM", "OPENAI_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"];

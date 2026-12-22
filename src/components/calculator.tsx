@@ -142,7 +142,7 @@ export function Calculator() {
   }, [lines, settings]);
 
   const annual = computed.ok ? computed.result.savingsCents * 12 : 0;
-  const showMeterline = computed.ok && computed.result.baselineCents > 100000; // > $1000/mo
+  const showMeterline = computed.ok && computed.result.savingsCents > 100000; // > $1000/mo savings
   const showHonest = computed.ok && computed.result.baselineCents > 0 && (computed.result.savingsCents < 5000 || computed.result.savingsCents <= 0); // savings < $50/mo or already efficient
 
   async function runIntake() {

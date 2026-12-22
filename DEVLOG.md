@@ -26,3 +26,10 @@
 - Verified all 10 required markdown word counts and constraint checks: GTM 361w (300-700 ok), UNIT_ECONOMICS 454w (>=300 ok), LANDING_COPY hero 5 words (<=10 ok), subhead ok, 5 FAQs ok, METRICS 276w (in 200-500 ok), TESTS 278w (>30 ok).
 - Marked T1 [x] in `.plan/day2-ledger.md` with word-count evidence; updated `.gitignore` to include `.plan/`.
 - Restarted `npm run dev` for screenshot capture; verified CI on `main` runs lint + typecheck + tests.
+
+## 2026-12-22 (Day 3)
+
+- Ran full read-only audit across git hygiene, build/tests/security, MVP features F1–F6, and all 15 root markdown files.
+- Changed Meterline CTA condition in `src/components/calculator.tsx` from `baselineCents > 100000` to `savingsCents > 100000` (per Credex PDF spec).
+- Replaced arrow-function `Resend` mock with a class mock in `src/lib/__tests__/email.test.ts` to clear the vitest stderr constructor warning.
+- Re-verified `npm run test`, `npm run typecheck`, and `npm run lint` cleanly on `main`.

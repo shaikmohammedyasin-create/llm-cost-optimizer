@@ -30,12 +30,12 @@
 - **Decisions:** GTM expanded with "First-30-day success metrics" section (361w) meets 300–700w requirement; UNIT_ECONOMICS at 454w meets ≥300w; RETRO per-question counts: Q1 290w, Q2 227w, Q3 177w, Q4 299w, Q5 170w — all in 150–400w range.
 - **Evidence:** TBD
 
-## 2026-12-22 (Mon) — Day 3 (planned)
-- **Hours worked:** TBD
-- **What was done:** Planned: results UI (lever chart, callouts), shareable report route + OG image, email capture, interview #1 notes.
-- **Blockers:** TBD
-- **Decisions:** TBD
-- **Evidence:** TBD
+## 2026-12-22 (Tue) — Day 3 (audit & polish)
+- **Hours worked:** ~0.5
+- **What was done:** Ran full read-only audit of git hygiene, build/tests/security, all 6 MVP features, and all 15 root docs; changed Meterline CTA threshold in `src/components/calculator.tsx` from `baselineCents > 100000` to `savingsCents > 100000` (per Credex spec); fixed vitest `Resend` class mock in `src/lib/__tests__/email.test.ts` to eliminate stderr warning.
+- **Blockers:** No GitHub remote/push yet; no live Vercel/Supabase/Resend/OpenAI keys; 0/3 real customer interviews completed; demo video not recorded yet.
+- **Decisions:** Gate Meterline CTA strictly on estimated monthly savings > $1,000 rather than baseline spend > $1,000.
+- **Evidence:** `npm run test` (32 passed, 0 stderr warnings), `npm run typecheck`, `npm run lint`; commit on 2026-12-22.
 
 ## 2026-12-23 (Tue) — Day 4 (planned)
 - **Hours worked:** TBD
