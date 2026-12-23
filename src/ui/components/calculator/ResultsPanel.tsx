@@ -271,7 +271,7 @@ export function ResultsPanel({
           </p>
         ) : (
           <p className="mt-1.5 text-xs text-muted">
-            Demo mode: email delivery is disabled and nothing leaves your browser.
+            We email you a copy of this report. The address is used only for this send.
           </p>
         )}
       </form>

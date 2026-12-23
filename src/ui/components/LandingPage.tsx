@@ -195,7 +195,7 @@ export function LandingPage() {
   );
 
   const handleEmailSubmit = useCallback(
-    (validEmail: string) => {
+    async (validEmail: string) => {
       const reportId = generateReportId(`email-${validEmail}`);
       const report: SavedReport = {
         id: reportId,
@@ -208,7 +208,35 @@ export function LandingPage() {
       };
       saveReport(report);
       setState((prev) => ({ ...prev, email: validEmail }));
-      onNotify('Saved locally - email delivery is disabled in this demo', 'success');
+      try {
+        const res = await fetch('/api/reports', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            lines: toApiLines(state.workloads),
+            settings: toApiSettings(state.levers),
+            email: validEmail,
+          }),
+        });
+        if (!res.ok) throw new Error(`Report API returned ${res.status}`);
+        const data = (await res.json()) as {
+          report?: { id?: string };
+          email?: { sent?: boolean; reason?: string };
+        };
+        if (data.report?.id) saveReport({ ...report, id: data.report.id });
+        if (data.email?.sent) {
+          onNotify(`Report emailed to ${validEmail}.`, 'success');
+        } else {
+          onNotify(
+            data.email?.reason
+              ? `Report saved, but email was not sent: ${data.email.reason}`
+              : 'Report saved, but email could not be sent right now.',
+            'error',
+          );
+        }
+      } catch {
+        onNotify('Could not reach the server. The report is kept in this browser only.', 'error');
+      }
     },
     [onNotify, result, saveReport, setState, state.intakeText, state.levers, state.workloads],
   );
