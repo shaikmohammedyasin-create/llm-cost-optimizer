@@ -45,7 +45,7 @@ export async function runIntake(descriptionRaw: string, ip: string): Promise<Int
     return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "AI intake is currently unavailable - enter or adjust your workload below." };
   }
 
-  const model = process.env.GROQ_INTAKE_MODEL || "llama-3.3-70b-versatile";
+  const model = process.env.GROQ_INTAKE_MODEL || "openai/gpt-oss-20b";
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), INTAKE_TIMEOUT_MS);
   try {

@@ -80,7 +80,7 @@ a red deploy there.
    | Env var | Default | Notes |
    | :--- | :--- | :--- |
    | `GROQ_API_KEY` | â€” | Leave unset to run with the manual form fallback. |
-   | `GROQ_INTAKE_MODEL` | `llama-3.3-70b-versatile` | Intake only; keep it a cheap, small model. |
+   | `GROQ_INTAKE_MODEL` | `openai/gpt-oss-20b` | Intake only; keep it a cheap, small model. |
    | `INTAKE_DAILY_SPEND_CAP_USD` | `5` | Daily LLM spend ceiling; the ledger blocks calls once reached. |
 
 ---
