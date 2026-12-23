@@ -1,9 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DEFAULT_CALCULATOR_STATE, MAX_WORKLOAD_LINES } from '../data/mock';
-import type { CalculatorState, SavedReport } from '../types';
+import {
+  DEFAULT_CALCULATOR_STATE,
+  MAX_WORKLOAD_LINES,
+  getDefaultModelForProvider,
+  getModelById,
+} from '../data/mock';
+import type { CalculatorState, SavedReport, WorkloadLine } from '../types';
 
 export const STATE_STORAGE_KEY = 'squeeze:v1';
 export const REPORTS_STORAGE_KEY = 'squeeze:reports';
+
+/**
+ * Drops malformed lines and repairs stale ids from older UI versions: an unknown
+ * model falls back to the provider's default, and a model that belongs to a
+ * different provider wins (the model select is grouped by provider).
+ */
+function normalizeWorkloads(workloads: readonly WorkloadLine[]): WorkloadLine[] {
+  return workloads
+    .filter((line) => line && typeof line.modelId === 'string' && typeof line.provider === 'string')
+    .map((line) => {
+      const model = getModelById(line.modelId);
+      if (!model) {
+        const fallback = getDefaultModelForProvider(line.provider);
+        return { ...line, modelId: fallback.id, provider: fallback.provider };
+      }
+      return line.provider === model.provider ? line : { ...line, provider: model.provider };
+    })
+    .slice(0, MAX_WORKLOAD_LINES);
+}
 
 function isValidState(value: unknown): value is CalculatorState {
   if (!value || typeof value !== 'object') return false;
@@ -25,7 +49,7 @@ export function loadCalculatorState(): CalculatorState {
     if (!raw) return DEFAULT_CALCULATOR_STATE;
     const parsed: unknown = JSON.parse(raw);
     if (isValidState(parsed)) {
-      return parsed;
+      return { ...parsed, workloads: normalizeWorkloads(parsed.workloads) };
     }
     return DEFAULT_CALCULATOR_STATE;
   } catch {

@@ -129,7 +129,7 @@ export const SEED_WORKLOADS: readonly WorkloadLine[] = [
     id: 'seed-support-rag',
     label: 'Support docs Q&A',
     provider: 'OpenAI',
-    modelId: 'openai-demo-balanced-2',
+    modelId: 'gpt-6.2-sol',
     taskType: 'rag',
     qualityRequirement: 'balanced',
     requestsPerMonth: 120_000,
