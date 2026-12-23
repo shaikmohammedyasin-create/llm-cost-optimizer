@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { sendReportEmail } from "@/lib/email";
+import { escapeHtml, sendReportEmail } from "@/lib/email";
 
 vi.mock("resend", () => ({
   Resend: class {
@@ -10,6 +10,20 @@ vi.mock("resend", () => ({
 }));
 
 const ENV_NAMES = ["RESEND_API_KEY", "EMAIL_FROM", "OPENAI_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"];
+
+describe("escapeHtml", () => {
+  it("escapes HTML metacharacters", () => {
+    expect(escapeHtml(`<script>alert("x&y")</script>'`)).toBe(
+      "&lt;script&gt;alert(&quot;x&amp;y&quot;)&lt;/script&gt;&#39;",
+    );
+  });
+
+  it("leaves plain text untouched", () => {
+    expect(escapeHtml("Open your report at https://example.com/r/abc")).toBe(
+      "Open your report at https://example.com/r/abc",
+    );
+  });
+});
 
 describe("sendReportEmail", () => {
   beforeEach(() => {
