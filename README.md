@@ -13,7 +13,7 @@ Screenshots are captured from the running app (`npm run dev`) with a seeded two-
 ## Demo & live app
 
 - **Demo video:** _link to be added before submission — screen recording of plain-English intake → results → share-link flow._
-- **Live URL:** _posted here after deploy (see `DEPLOY.md`): Vercel app + Supabase project._
+- **Live URL:** https://llm-cost-optimizer-flame.vercel.app (Vercel app; Supabase wiring pending keys - reports use the ephemeral fallback until then)
 
 ## What works now (2026-12-20)
 
