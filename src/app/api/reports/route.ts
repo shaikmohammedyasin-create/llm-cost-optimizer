@@ -4,6 +4,7 @@ import { WorkloadInputSchema } from "@/lib/schemas";
 import { computeWorkload } from "@/lib/cost-engine";
 import { createReport, dbMode, toPublicReport } from "@/lib/report-store";
 import { sendReportEmail } from "@/lib/email";
+import { rateLimit } from "@/lib/rate-limit";
 
 const BodySchema = WorkloadInputSchema.extend({
   email: z.string().email().optional().or(z.literal("")),
@@ -13,6 +14,14 @@ const BodySchema = WorkloadInputSchema.extend({
 });
 
 export async function POST(request: Request) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const limit = rateLimit(`reports:${ip}`, 10, 60_000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many requests. Please wait a minute and try again." },
+      { status: 429, headers: { "Retry-After": "60" } },
+    );
+  }
   let body: unknown;
   try {
     body = await request.json();

@@ -59,19 +59,9 @@ export function estimateSpendUsd(description: string): number {
   return Math.max(0.01, Number(usd.toFixed(4)));
 }
 
-// Simple in-memory per-IP rate limiter (best-effort; per-instance).
-const hits = new Map<string, { count: number; resetAt: number }>();
-export function rateLimit(ip: string, limit = 20, windowMs = 60_000): { ok: boolean; remaining: number } {
-  const now = Date.now();
-  const entry = hits.get(ip);
-  if (!entry || entry.resetAt <= now) {
-    hits.set(ip, { count: 1, resetAt: now + windowMs });
-    return { ok: true, remaining: limit - 1 };
-  }
-  if (entry.count >= limit) return { ok: false, remaining: 0 };
-  entry.count += 1;
-  return { ok: true, remaining: limit - entry.count };
-}
+// Shared in-memory per-IP rate limiter (best-effort; per-instance).
+// Re-exported here for backwards compatibility with existing imports.
+export { rateLimit } from "@/lib/rate-limit";
 
 export function fallbackIntake(description: string): IntakeResponse {
   const lower = description.toLowerCase();
