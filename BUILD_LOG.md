@@ -50,6 +50,12 @@
 - **Decisions:** Reused the intake rate-limiter via a shared `src/lib/rate-limit.ts` (intake re-exports it) instead of duplicating the map; kept RLS deny-by-default with server-only service-role access.
 - **Evidence:** `npm run lint`, `npm run typecheck`, `npm test` (38 passed, 6 files), `npm run build -- --webpack` clean; production-server smoke: POST /api/reports -> 200 (storage=local, email not sent), GET by id -> 200, invalid id -> 404, /r/[id] -> 200, robots.txt + headers verified.
 
+## 2026-12-23 (cont.) - new UI port + deploy
+- **What was done:** Ported the uploaded frontend UI into the Next app under `src/ui` (driven by the real model registry and real cost engine; demo pricing replaced), deleted the old `src/components/calculator.tsx`, added the Squeeze favicon (`icon.svg` + 16/32/48 `favicon.ico`), fixed the 500 on `/r/[id]/opengraph-image` (Satori requires a single child or explicit flex per div), deployed to Vercel (https://llm-cost-optimizer-flame.vercel.app), and set `NEXT_PUBLIC_APP_URL` in Production.
+- **Blockers:** Supabase/Resend/OpenAI keys not set yet; demo video, 3 real interviews, and the Dec 24 commit still open.
+- **Decisions:** Kept the UI's own component/type shape and replaced only its data/math layer (`api-adapter.ts` + `real-engine.ts`) so the locked cost engine was untouched.
+- **Evidence:** lint/typecheck clean, 38 tests passing, webpack build clean; live smoke: `/` 200, intake fallback 200, POST /api/reports 200 with email/company stripped, `/r/[id]` 200 with no PII in HTML, OG image 200 `image/png` after the fix; CI green on the prior push (run 51255679189).
+
 ## 2026-12-24 (Wed) — Day 5 (planned)
 - **Hours worked:** TBD
 - **What was done:** Planned: final verification, README/demo evidence, form submission before 6:00 PM IST.
