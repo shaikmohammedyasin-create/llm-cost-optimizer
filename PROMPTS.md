@@ -1,8 +1,8 @@
-# Prompts
+﻿# Prompts
 
 ## Intake structuring prompt (server-side only)
 
-Used by `POST /api/intake` (`src/lib/intake-runner.ts`) when `OPENAI_API_KEY` is set.
+Used by `POST /api/intake` (`src/lib/intake-runner.ts`) when `GROQ_API_KEY` is set.
 
 System prompt (summary):
 - Extract LLM workload lines from plain English.
@@ -25,4 +25,4 @@ Safety/controls:
 - Cost math never uses LLM.
 
 ## Failure log
-- 2026-12-20: No production LLM calls executed in this environment (no `OPENAI_API_KEY`). Fallback path verified by automated tests.
+- 2026-12-20: No production LLM calls executed in this environment (no `GROQ_API_KEY`). Fallback path verified by automated tests.

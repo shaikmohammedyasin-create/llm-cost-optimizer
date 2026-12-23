@@ -1,16 +1,16 @@
-# Unit Economics (Draft)
+﻿# Unit Economics (Draft)
 
 ## Assumptions (explicit)
 
 - Free public calculator; no login.
-- LLM cost only for optional plain-English intake (gpt-4o-mini class). Cost math is deterministic/local.
+- LLM cost only for optional plain-English intake (llama-3.3-70b-versatile class). Cost math is deterministic/local.
 - Infra: free/low-cost tier (Vercel + managed Postgres/Supabase/Resend free tiers) during MVP.
 
 ## Per-report cost estimate
 
 | Item | Assumption | Est. cost/report |
 |---|---:|---:|
-| LLM intake (optional) | ~1k input + 300 output tokens, gpt-4o-mini-class ~$0.15/$0.60 per MTok | ~$0.00033 |
+| LLM intake (optional) | ~1k input + 300 output tokens, llama-3.3-70b-versatile-class ~$0.15/$0.60 per MTok | ~$0.00033 |
 | DB write/read | small row + 2 reads | ~$0.0001 (free tier amortized) |
 | Email (optional) | only on explicit user action | ~$0.0005 |
 | Hosting/compute | serverless invocations | ~$0.0005 |

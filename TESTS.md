@@ -1,4 +1,4 @@
-# Tests
+﻿# Tests
 
 ## Run
 
@@ -11,7 +11,7 @@ npm run build -- --webpack
 
 ## Current automated tests (Vitest)
 
-Total: **28 tests** (4 files) — verified 2026-12-20.
+Total: **28 tests** (4 files) â€” verified 2026-12-20.
 
 ### `src/lib/__tests__/cost-engine.test.ts` (14)
 - formats cents
@@ -36,7 +36,7 @@ Total: **28 tests** (4 files) — verified 2026-12-20.
 - enforces integer token counts and 0-100 percentages
 
 ### `src/lib/__tests__/intake.test.ts` (9)
-- fallback when `OPENAI_API_KEY` missing
+- fallback when `GROQ_API_KEY` missing
 - valid LLM JSON passes schema and is accepted
 - invalid JSON -> fallback
 - schema-invalid LLM output -> fallback

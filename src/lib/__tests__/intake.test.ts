@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+﻿import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import os from "node:os";
 import path from "node:path";
 import { mkdir, rm, writeFile } from "node:fs/promises";
@@ -12,8 +12,8 @@ const ledgerFile = path.join(os.tmpdir(), "squeeze-llm-spend-ledger.json");
 describe("intake runner", () => {
   beforeEach(async () => {
     vi.restoreAllMocks();
-    delete process.env.OPENAI_API_KEY;
-    process.env.OPENAI_DAILY_SPEND_CAP_USD = "5";
+    delete process.env.GROQ_API_KEY;
+    process.env.INTAKE_DAILY_SPEND_CAP_USD = "5";
     await rm(ledgerFile, { force: true });
   });
   afterEach(async () => {
@@ -21,7 +21,7 @@ describe("intake runner", () => {
     await rm(ledgerFile, { force: true });
   });
 
-  it("falls back when OPENAI_API_KEY is not set", async () => {
+  it("falls back when GROQ_API_KEY is not set", async () => {
     const res = await runIntake("We use Claude Sonnet for 2M input tokens/month", "1.2.3.4");
     expect(res.mode).toBe("fallback");
     expect(res.data.lines.length).toBeGreaterThan(0);
@@ -30,7 +30,7 @@ describe("intake runner", () => {
   });
 
   it("returns schema-validated LLM output when model responds with valid JSON", async () => {
-    process.env.OPENAI_API_KEY = "test";
+    process.env.GROQ_API_KEY = "test";
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -55,7 +55,7 @@ describe("intake runner", () => {
   });
 
   it("falls back when LLM returns invalid JSON", async () => {
-    process.env.OPENAI_API_KEY = "test";
+    process.env.GROQ_API_KEY = "test";
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ choices: [{ message: { content: "not json" } }] }),
@@ -67,7 +67,7 @@ describe("intake runner", () => {
   });
 
   it("falls back when LLM output fails schema validation", async () => {
-    process.env.OPENAI_API_KEY = "test";
+    process.env.GROQ_API_KEY = "test";
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ choices: [{ message: { content: JSON.stringify({ lines: [{ nope: true }] }) } }] }),
@@ -79,7 +79,7 @@ describe("intake runner", () => {
   });
 
   it("falls back on timeout/abort", async () => {
-    process.env.OPENAI_API_KEY = "test";
+    process.env.GROQ_API_KEY = "test";
     global.fetch = vi.fn().mockRejectedValue(Object.assign(new Error("aborted"), { name: "AbortError" })) as unknown as typeof fetch;
     const res = await runIntake("something", "5.5.5.5");
     expect(res.mode).toBe("fallback");
@@ -87,7 +87,7 @@ describe("intake runner", () => {
   });
 
   it("falls back when daily spend cap is reached (over-cap)", async () => {
-    process.env.OPENAI_API_KEY = "test";
+    process.env.GROQ_API_KEY = "test";
     const today = new Date().toISOString().slice(0, 10);
     await mkdir(path.dirname(ledgerFile), { recursive: true });
     await writeFile(ledgerFile, JSON.stringify({ date: today, spentUsd: 5 }), "utf8");

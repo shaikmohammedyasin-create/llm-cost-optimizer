@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+﻿import { describe, expect, it, vi, beforeEach } from "vitest";
 import { escapeHtml, sendReportEmail } from "@/lib/email";
 
 vi.mock("resend", () => ({
@@ -9,7 +9,7 @@ vi.mock("resend", () => ({
   },
 }));
 
-const ENV_NAMES = ["RESEND_API_KEY", "EMAIL_FROM", "OPENAI_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"];
+const ENV_NAMES = ["RESEND_API_KEY", "EMAIL_FROM", "GROQ_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"];
 
 describe("escapeHtml", () => {
   it("escapes HTML metacharacters", () => {

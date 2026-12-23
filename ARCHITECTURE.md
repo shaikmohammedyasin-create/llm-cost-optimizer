@@ -1,4 +1,4 @@
-# Architecture
+﻿# Architecture
 
 ## Goal
 Squeeze estimates LLM workload savings deterministically. Users can describe a workload in plain English, review inferred fields, then compute baseline vs optimized monthly cost using sourced pricing and explicit levers.
@@ -14,13 +14,13 @@ Squeeze estimates LLM workload savings deterministically. Users can describe a w
 2. **Intake API** (`POST /api/intake`, `src/app/api/intake/route.ts`)
    - Server-side only. Validates input (<=1500 chars).
    - Per-IP rate limit + $5/day global spend ledger (`os.tmpdir()` JSON).
-   - Calls OpenAI Responses-compatible chat completions only when `OPENAI_API_KEY` is set.
+   - Calls OpenAI Responses-compatible chat completions only when `GROQ_API_KEY` is set.
    - Validates LLM JSON with Zod (`IntakeResponseSchema`) including per-field `stated|inferred` provenance.
    - On any failure/timeout/cap/missing key: returns safe local fallback.
 
 3. **Deterministic cost engine** (`src/lib/cost-engine.ts`)
    - Integer cents only; no floating point on pricing path.
-   - Lever order (non-overlapping, cascade deltas): downgrade → routing(easyShare) → caching(cache-read on non-routed input) → batch(total-traffic basis, clamped `easyShare+batch<=100`) → Meterline flat discount (workload-level assumption).
+   - Lever order (non-overlapping, cascade deltas): downgrade â†’ routing(easyShare) â†’ caching(cache-read on non-routed input) â†’ batch(total-traffic basis, clamped `easyShare+batch<=100`) â†’ Meterline flat discount (workload-level assumption).
    - Invariant: `baseline - sum(levers) === optimised` per line and workload.
 
 4. **Pricing registry** (`src/data/models.ts`)
@@ -48,10 +48,10 @@ Squeeze estimates LLM workload savings deterministically. Users can describe a w
 - Unverified pricing is not invented; unsupported levers no-op.
 
 ## Key files
-- `src/lib/cost-engine.ts` — math/invariants
-- `src/data/models.ts` — pricing registry
-- `src/lib/schemas.ts` — Zod contracts
-- `src/lib/intake-runner.ts` — intake LLM + fallback
-- `src/lib/report-store.ts` — Supabase/local report storage
-- `src/components/calculator.tsx` — UI
-- `supabase/schema.sql` — DB schema
+- `src/lib/cost-engine.ts` â€” math/invariants
+- `src/data/models.ts` â€” pricing registry
+- `src/lib/schemas.ts` â€” Zod contracts
+- `src/lib/intake-runner.ts` â€” intake LLM + fallback
+- `src/lib/report-store.ts` â€” Supabase/local report storage
+- `src/components/calculator.tsx` â€” UI
+- `supabase/schema.sql` â€” DB schema

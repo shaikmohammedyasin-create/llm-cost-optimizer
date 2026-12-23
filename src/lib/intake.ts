@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 export const INTAKE_MAX_CHARS = 1500;
 export const INTAKE_TIMEOUT_MS = 10_000;
-export const DAILY_SPEND_CAP_USD = Number(process.env.OPENAI_DAILY_SPEND_CAP_USD || 5);
+export const DAILY_SPEND_CAP_USD = Number(process.env.INTAKE_DAILY_SPEND_CAP_USD || 5);
 
 type Ledger = { date: string; spentUsd: number };
 
@@ -39,7 +39,7 @@ function ledgerPath(): string {
 export async function canSpend(estimatedUsd: number): Promise<{ ok: boolean; spentUsd: number }> {
   const p = ledgerPath();
   const ledger = await readLedger(p);
-  const cap = Number(process.env.OPENAI_DAILY_SPEND_CAP_USD || 5);
+  const cap = Number(process.env.INTAKE_DAILY_SPEND_CAP_USD || 5);
   const ok = ledger.spentUsd + estimatedUsd <= cap;
   return { ok, spentUsd: ledger.spentUsd };
 }
@@ -52,8 +52,8 @@ export async function recordSpend(usd: number): Promise<void> {
 }
 
 export function estimateSpendUsd(description: string): number {
-  // Conservative rough estimate for gpt-4o-mini class: ~$0.15/MTok input + output headroom.
-  // 1500 chars ~= 400 tokens in + ~800 tokens out => ~$0.0002; use 0.01 floor for safety.
+  // Conservative rough estimate for a small fast intake model:
+  // ~$0.15/MTok input plus output headroom, floored at $0.01 for safety.
   const tokens = Math.ceil(description.length / 4);
   const usd = (tokens / 1_000_000) * 0.15 + (800 / 1_000_000) * 0.6;
   return Math.max(0.01, Number(usd.toFixed(4)));

@@ -40,16 +40,16 @@ export async function runIntake(descriptionRaw: string, ip: string): Promise<Int
     return { ok: false, data: fallbackIntake(description), mode: "fallback", reason: "Daily AI intake limit reached. Used manual fallback." };
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
     return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "AI intake is currently unavailable - enter or adjust your workload below." };
   }
 
-  const model = process.env.OPENAI_INTAKE_MODEL || "gpt-4o-mini";
+  const model = process.env.GROQ_INTAKE_MODEL || "llama-3.3-70b-versatile";
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), INTAKE_TIMEOUT_MS);
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

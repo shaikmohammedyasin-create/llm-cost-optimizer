@@ -1,8 +1,8 @@
-# Deploy guide — Squeeze
+﻿# Deploy guide â€” Squeeze
 
 This repo deploys as one Vercel app plus two external services it talks to at
 runtime: a Supabase Postgres project (report storage) and Resend
-(transactional email). OpenAI is optional and only powers the plain-English
+(transactional email). Groq is optional and only powers the plain-English
 intake parser; without it the manual form still works.
 
 The app degrades gracefully when any service is missing, so you can ship the
@@ -11,7 +11,7 @@ Vercel app first and wire up the backends incrementally:
 | Missing config | Runtime behavior |
 | :--- | :--- |
 | `SUPABASE_SERVICE_ROLE_KEY` or `NEXT_PUBLIC_SUPABASE_URL` | Reports fall back to a local `.data/reports.json` (dev only; do not rely on it in production). |
-| `OPENAI_API_KEY` | Intake uses the manual multi-line form fallback; no LLM parsing. |
+| `GROQ_API_KEY` | Intake uses the manual multi-line form fallback; no LLM parsing. |
 | `RESEND_API_KEY` | No confirmation email is sent; share links still resolve. |
 
 ---
@@ -20,7 +20,7 @@ Vercel app first and wire up the backends incrementally:
 
 - A [Vercel](https://vercel.com) account with the Git repo connected.
 - A [Supabase](https://supabase.com) project (free tier is fine).
-- An [OpenAI](https://platform.openai.com) API key with a spend limit you can
+- A [Groq](https://console.groq.com) API key with a spend limit you can
   live with (intake is capped, see below).
 - A [Resend](https://resend.com) account with one verified sender domain.
 - Node 20+ locally for the pre-deploy checks below.
@@ -44,7 +44,7 @@ a red deploy there.
 ## 1. Supabase (report storage)
 
 1. Create a project in the Supabase dashboard and copy its **Project URL**
-   and keys (Settings → API).
+   and keys (Settings â†’ API).
 2. Open **SQL Editor** and run the whole file
    [`supabase/schema.sql`](supabase/schema.sql). It:
    - creates `public.reports` (uuid PK, `workload`/`result` jsonb, PII text
@@ -63,7 +63,7 @@ a red deploy there.
    | :--- | :--- |
    | Project URL | `NEXT_PUBLIC_SUPABASE_URL` |
    | `anon` key (public, may be exposed to the browser) | `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
-   | `service_role` key (**server only — never ship to the client**) | `SUPABASE_SERVICE_ROLE_KEY` |
+   | `service_role` key (**server only â€” never ship to the client**) | `SUPABASE_SERVICE_ROLE_KEY` |
 
    `report-store.ts` enables the Supabase path only when both
    `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set.
@@ -71,17 +71,17 @@ a red deploy there.
 
 ---
 
-## 2. OpenAI (intake parser, optional)
+## 2. Groq (intake parser, optional)
 
-1. Create an API key in the OpenAI dashboard.
-2. Set a **hard spend limit** on the key (billing → limits). On top of that,
+1. Create an API key at console.groq.com.
+2. Set a **hard spend limit** on the key (billing â†’ limits). On top of that,
    the intake runner enforces a per-day USD cap in code.
 
    | Env var | Default | Notes |
    | :--- | :--- | :--- |
-   | `OPENAI_API_KEY` | — | Leave unset to run with the manual form fallback. |
-   | `OPENAI_INTAKE_MODEL` | `gpt-4o-mini` | Intake only; keep it a cheap, small model. |
-   | `OPENAI_DAILY_SPEND_CAP_USD` | `5` | Daily LLM spend ceiling; the ledger blocks calls once reached. |
+   | `GROQ_API_KEY` | â€” | Leave unset to run with the manual form fallback. |
+   | `GROQ_INTAKE_MODEL` | `llama-3.3-70b-versatile` | Intake only; keep it a cheap, small model. |
+   | `INTAKE_DAILY_SPEND_CAP_USD` | `5` | Daily LLM spend ceiling; the ledger blocks calls once reached. |
 
 ---
 
@@ -99,12 +99,12 @@ a red deploy there.
 
 ## 4. Vercel
 
-1. In Vercel, **New Project → Import** the Git repo. Framework preset:
+1. In Vercel, **New Project â†’ Import** the Git repo. Framework preset:
    **Next.js** (auto-detected). Build command and output path use the
    framework defaults; no overrides needed.
-2. Go to **Settings → Environment Variables** and add every variable from the
+2. Go to **Settings â†’ Environment Variables** and add every variable from the
    table below for `Production`, `Preview`, and `Development` as needed.
-   Mark `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, and `OPENAI_API_KEY`
+   Mark `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, and `GROQ_API_KEY`
    as secrets (mask their values).
 3. Deploy. Vercel builds with `next build` and runs CI on the same repo.
 4. After the first production deploy, copy the live URL into
@@ -112,7 +112,7 @@ a red deploy there.
    links and OG image URLs point at the live host rather than
    `localhost:3000`.
 5. Post that live URL back into `README.md` ("Live URL" slot) and fill the
-   "Demo video" slot with a screen recording of intake → results → share.
+   "Demo video" slot with a screen recording of intake â†’ results â†’ share.
 
 ---
 
@@ -126,9 +126,9 @@ feature; the app boots without any of them.
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase report storage | yes (public) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase (public key) | yes (public) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase read/write | **no (server only)** |
-| `OPENAI_API_KEY` | LLM intake parsing | **no (server only)** |
-| `OPENAI_INTAKE_MODEL` | intake model selection | no |
-| `OPENAI_DAILY_SPEND_CAP_USD` | intake spend cap | no |
+| `GROQ_API_KEY` | LLM intake parsing | **no (server only)** |
+| `GROQ_INTAKE_MODEL` | intake model selection | no |
+| `INTAKE_DAILY_SPEND_CAP_USD` | intake spend cap | no |
 | `RESEND_API_KEY` | share-confirmation email | **no (server only)** |
 | `EMAIL_FROM` | email From header | no |
 | `NEXT_PUBLIC_APP_URL` | share links + OG image base | yes (public) |
@@ -139,13 +139,13 @@ feature; the app boots without any of them.
 
 - [ ] `GET /` renders the intake form; no env var names appear in the page or
       source.
-- [ ] Submit a workload → results render; the share link (`/r/[id]`) opens and
+- [ ] Submit a workload â†’ results render; the share link (`/r/[id]`) opens and
       contains **no** `email`, `companyName`, `role`, or `monthlySpendBand`.
 - [ ] In Supabase, a new row exists in `public.reports` for the share.
 - [ ] With Supabase configured, hitting `/rest/v1/reports` with only the anon
       key returns a forbidden/RLS error (no public read).
 - [ ] Lighthouse on `/` and the share page: performance, accessibility, and
-      best practices ≥ 90.
+      best practices â‰¥ 90.
 - [ ] If Resend is configured, a confirmation email is delivered; if not, the
       share page still works and no 5xx is thrown.
 
@@ -153,8 +153,8 @@ feature; the app boots without any of them.
 
 - Never commit `.env*` or paste keys into the repo. `.env.example` holds
   empty placeholders only.
-- `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, and `OPENAI_API_KEY` must
+- `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, and `GROQ_API_KEY` must
   stay in server-only env vars (no `NEXT_PUBLIC_` prefix) so they never leak
   into the client bundle.
-- The `service_role` key is a bypass of RLS — treat it as equivalent to a DB
+- The `service_role` key is a bypass of RLS â€” treat it as equivalent to a DB
   root credential and rotate it if it is ever exposed.
