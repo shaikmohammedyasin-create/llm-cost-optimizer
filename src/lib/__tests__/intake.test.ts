@@ -78,6 +78,43 @@ describe("intake runner", () => {
     expect(res.reason).toMatch(/unusable response/i);
   });
 
+  it("retries once when the first model response is unusable", async () => {
+    process.env.GROQ_API_KEY = "test";
+    const valid = JSON.stringify({
+      lines: [{
+        line: { label: "Chat", taskType: "chat", qualityRequirement: "good_enough_is_fine", modelId: "gpt-6.2-sol", requestsPerMonth: 1000, avgInputTokens: 1, avgOutputTokens: 1, inputTokensPerMonth: 1000, outputTokensPerMonth: 200, cacheHitRatePct: 10, easySharePct: 20, batchSharePct: 0 },
+        sources: { label: "stated", taskType: "stated", qualityRequirement: "inferred", modelId: "stated", requestsPerMonth: "stated", avgInputTokens: "inferred", avgOutputTokens: "inferred", inputTokensPerMonth: "stated", outputTokensPerMonth: "inferred", cacheHitRatePct: "inferred", easySharePct: "inferred", batchSharePct: "inferred" }
+      }],
+      notes: ["retry ok"]
+    });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ choices: [{ message: { content: "not json" } }] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ choices: [{ message: { content: valid } }] }) });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const res = await runIntake("Use gpt-6.2-sol for 1000 input tokens", "7.7.7.7");
+    expect(res.mode).toBe("llm");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("accepts JSON wrapped in a markdown code fence", async () => {
+    process.env.GROQ_API_KEY = "test";
+    const valid = {
+      lines: [{
+        line: { label: "Chat", taskType: "chat", qualityRequirement: "good_enough_is_fine", modelId: "gpt-6.2-sol", requestsPerMonth: 1000, avgInputTokens: 1, avgOutputTokens: 1, inputTokensPerMonth: 1000, outputTokensPerMonth: 200, cacheHitRatePct: 10, easySharePct: 20, batchSharePct: 0 },
+        sources: { label: "stated", taskType: "stated", qualityRequirement: "inferred", modelId: "stated", requestsPerMonth: "stated", avgInputTokens: "inferred", avgOutputTokens: "inferred", inputTokensPerMonth: "stated", outputTokensPerMonth: "inferred", cacheHitRatePct: "inferred", easySharePct: "inferred", batchSharePct: "inferred" }
+      }],
+      notes: []
+    };
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: "```json\n" + JSON.stringify(valid) + "\n```" } }] }),
+    }) as unknown as typeof fetch;
+
+    const res = await runIntake("Use gpt-6.2-sol", "8.8.8.8");
+    expect(res.mode).toBe("llm");
+  });
+
   it("falls back on timeout/abort", async () => {
     process.env.GROQ_API_KEY = "test";
     global.fetch = vi.fn().mockRejectedValue(Object.assign(new Error("aborted"), { name: "AbortError" })) as unknown as typeof fetch;

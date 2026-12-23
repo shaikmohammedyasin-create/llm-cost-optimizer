@@ -46,49 +46,63 @@ export async function runIntake(descriptionRaw: string, ip: string): Promise<Int
   }
 
   const model = process.env.GROQ_INTAKE_MODEL || "openai/gpt-oss-20b";
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), INTAKE_TIMEOUT_MS);
-  try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: description },
-        ],
-      }),
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "AI intake is currently unavailable - enter or adjust your workload below." };
-    }
-    const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    const content = json.choices?.[0]?.message?.content ?? "";
-    let raw: unknown;
+  const MAX_ATTEMPTS = 2;
+  let lastFailure: "unusable" | "timeout" | "unavailable" = "unusable";
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), INTAKE_TIMEOUT_MS);
     try {
-      raw = JSON.parse(content);
-    } catch {
-      return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "AI intake returned an unusable response - enter or adjust your workload below." };
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: description },
+          ],
+        }),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        // Auth/model errors will not improve on retry.
+        return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "AI intake is currently unavailable - enter or adjust your workload below." };
+      }
+      const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const content = (json.choices?.[0]?.message?.content ?? "").trim();
+      const cleaned = content.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+      let raw: unknown;
+      try {
+        raw = JSON.parse(cleaned);
+      } catch {
+        lastFailure = "unusable";
+        continue;
+      }
+      const validated = IntakeResponseSchema.safeParse(raw);
+      if (!validated.success) {
+        lastFailure = "unusable";
+        continue;
+      }
+      await recordSpend(est);
+      return { ok: true, data: validated.data, mode: "llm" };
+    } catch (err) {
+      lastFailure = err instanceof Error && err.name === "AbortError" ? "timeout" : "unavailable";
+    } finally {
+      clearTimeout(timeout);
     }
-    const validated = IntakeResponseSchema.safeParse(raw);
-    if (!validated.success) {
-      return { ok: true, data: fallbackIntake(description), mode: "fallback", reason: "AI intake returned an unusable response - enter or adjust your workload below." };
-    }
-    await recordSpend(est);
-    return { ok: true, data: validated.data, mode: "llm" };
-  } catch (err) {
-    const reason = err instanceof Error && err.name === "AbortError"
-      ? "AI intake timed out - enter or adjust your workload below."
-      : "AI intake is currently unavailable - enter or adjust your workload below.";
-    return { ok: true, data: fallbackIntake(description), mode: "fallback", reason };
-  } finally {
-    clearTimeout(timeout);
   }
+
+  const reason =
+    lastFailure === "timeout"
+      ? "AI intake timed out - enter or adjust your workload below."
+      : lastFailure === "unavailable"
+        ? "AI intake is currently unavailable - enter or adjust your workload below."
+        : "AI intake returned an unusable response - enter or adjust your workload below.";
+  return { ok: true, data: fallbackIntake(description), mode: "fallback", reason };
 }
