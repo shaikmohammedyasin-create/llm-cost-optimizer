@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 export type StoredReport = {
@@ -30,6 +31,10 @@ function hasDbEnv(): boolean {
 }
 
 function localPath(): string {
+  // Serverless filesystems are read-only outside the OS temp dir, so on Vercel
+  // (or any ephemeral host) the JSON fallback lives in tmpdir. It is best-effort
+  // only: real persistence requires the Supabase env vars.
+  if (process.env.VERCEL) return path.join(tmpdir(), "squeeze-reports.json");
   return path.join(process.cwd(), ".data", "reports.json");
 }
 
@@ -68,9 +73,15 @@ async function supabaseFetch(pathname: string, init?: RequestInit): Promise<Resp
 }
 
 async function persistLocal(report: StoredReport): Promise<void> {
-  const all = await readLocal();
-  all.push(report);
-  await writeLocal(all);
+  try {
+    const all = await readLocal();
+    all.push(report);
+    await writeLocal(all);
+  } catch (err) {
+    // Never fail the API because the fallback store is unavailable: the user
+    // still gets their computed estimate back.
+    console.error("[report-store] local fallback write failed:", err instanceof Error ? ((err as NodeJS.ErrnoException).code ?? err.name) : "unknown error");
+  }
 }
 
 export async function createReport(input: Omit<StoredReport, "id" | "createdAt">): Promise<StoredReport> {
