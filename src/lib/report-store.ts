@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 export type StoredReport = {
@@ -15,6 +15,15 @@ export type StoredReport = {
 };
 
 export type PublicReport = Omit<StoredReport, "email" | "companyName" | "role" | "monthlySpendBand">;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** Report ids are UUIDs; reject anything else before it reaches REST or the filesystem. */
+export function isUuid(value: string): boolean {
+  return UUID_RE.test(value);
+}
+
+const SUPABASE_TIMEOUT_MS = 5_000;
 
 function hasDbEnv(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -35,8 +44,12 @@ async function readLocal(): Promise<StoredReport[]> {
 }
 
 async function writeLocal(reports: StoredReport[]): Promise<void> {
-  await mkdir(path.dirname(localPath()), { recursive: true });
-  await writeFile(localPath(), JSON.stringify(reports, null, 2), "utf8");
+  const target = localPath();
+  await mkdir(path.dirname(target), { recursive: true });
+  // Write-then-rename so a crash mid-write can't leave a corrupt JSON store.
+  const temp = `${target}.${process.pid}.${Date.now()}.tmp`;
+  await writeFile(temp, JSON.stringify(reports, null, 2), "utf8");
+  await rename(temp, target);
 }
 
 async function supabaseFetch(pathname: string, init?: RequestInit): Promise<Response> {
@@ -50,7 +63,14 @@ async function supabaseFetch(pathname: string, init?: RequestInit): Promise<Resp
       ...(init?.headers || {}),
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS),
   });
+}
+
+async function persistLocal(report: StoredReport): Promise<void> {
+  const all = await readLocal();
+  all.push(report);
+  await writeLocal(all);
 }
 
 export async function createReport(input: Omit<StoredReport, "id" | "createdAt">): Promise<StoredReport> {
@@ -67,59 +87,66 @@ export async function createReport(input: Omit<StoredReport, "id" | "createdAt">
   };
 
   if (hasDbEnv()) {
-    const res = await supabaseFetch("/rest/v1/reports", {
-      method: "POST",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({
-        id: report.id,
-        created_at: report.createdAt,
-        email: report.email,
-        company_name: report.companyName,
-        role: report.role,
-        monthly_spend_band: report.monthlySpendBand,
-        workload: report.workload,
-        result: report.result,
-        notes: report.notes,
-      }),
-    });
-    if (!res.ok) {
-      // Safe fallback to local store if DB call fails in dev.
-      const all = await readLocal();
-      all.push(report);
-      await writeLocal(all);
-      return report;
+    try {
+      const res = await supabaseFetch("/rest/v1/reports", {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          id: report.id,
+          created_at: report.createdAt,
+          email: report.email,
+          company_name: report.companyName,
+          role: report.role,
+          monthly_spend_band: report.monthlySpendBand,
+          workload: report.workload,
+          result: report.result,
+          notes: report.notes,
+        }),
+      });
+      if (res.ok) return report;
+      // Log status only: response bodies may echo row data back.
+      console.error(`[report-store] Supabase insert failed with status ${res.status}; using local fallback.`);
+    } catch (err) {
+      console.error("[report-store] Supabase insert errored; using local fallback:", err instanceof Error ? err.name : "unknown error");
     }
+    await persistLocal(report);
     return report;
   }
 
-  const all = await readLocal();
-  all.push(report);
-  await writeLocal(all);
+  await persistLocal(report);
   return report;
 }
 
 export async function getReport(id: string): Promise<StoredReport | null> {
+  if (!isUuid(id)) return null;
+
   if (hasDbEnv()) {
-    const res = await supabaseFetch(`/rest/v1/reports?id=eq.${encodeURIComponent(id)}&select=*`);
-    if (res.ok) {
-      const rows = (await res.json()) as Array<Record<string, unknown>>;
-      const row = rows[0];
-      if (row) {
-        return {
-          id: String(row.id),
-          createdAt: String(row.created_at),
-          email: (row.email as string | null) ?? null,
-          companyName: (row.company_name as string | null) ?? null,
-          role: (row.role as string | null) ?? null,
-          monthlySpendBand: (row.monthly_spend_band as string | null) ?? null,
-          workload: row.workload,
-          result: row.result,
-          notes: (row.notes as string[]) ?? [],
-        };
+    try {
+      const res = await supabaseFetch(`/rest/v1/reports?id=eq.${encodeURIComponent(id)}&select=*`);
+      if (res.ok) {
+        const rows = (await res.json()) as Array<Record<string, unknown>>;
+        const row = rows[0];
+        if (row) {
+          return {
+            id: String(row.id),
+            createdAt: String(row.created_at),
+            email: (row.email as string | null) ?? null,
+            companyName: (row.company_name as string | null) ?? null,
+            role: (row.role as string | null) ?? null,
+            monthlySpendBand: (row.monthly_spend_band as string | null) ?? null,
+            workload: row.workload,
+            result: row.result,
+            notes: (row.notes as string[]) ?? [],
+          };
+        }
+      } else {
+        console.error(`[report-store] Supabase read failed with status ${res.status}; using local fallback.`);
       }
+    } catch (err) {
+      console.error("[report-store] Supabase read errored; using local fallback:", err instanceof Error ? err.name : "unknown error");
     }
-    // fall through to local fallback
   }
+
   const all = await readLocal();
   return all.find((r) => r.id === id) ?? null;
 }

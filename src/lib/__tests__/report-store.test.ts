@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { toPublicReport } from "@/lib/report-store";
+import { isUuid, toPublicReport } from "@/lib/report-store";
+
+describe("report id validation", () => {
+  it("accepts UUIDs and rejects anything else", () => {
+    expect(isUuid("3f2b8c1e-9d4a-4b6f-8e2a-1c5d7f9b0a3e")).toBe(true);
+    expect(isUuid("r1")).toBe(false);
+    expect(isUuid("")).toBe(false);
+    expect(isUuid("../etc/passwd")).toBe(false);
+    expect(isUuid("3f2b8c1e9d4a4b6f8e2a1c5d7f9b0a3e")).toBe(false);
+  });
+});
 
 describe("report PII stripping", () => {
   it("removes email, companyName, role, and spend band from public report", () => {
