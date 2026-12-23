@@ -44,6 +44,12 @@
 - **Decisions:** TBD
 - **Evidence:** TBD
 
+## 2026-12-23 (cont.) - ship-readiness hardening
+- **What was done:** DB schema constraints + created_at index; UUID guard, 5s REST timeout, atomic local writes, and logged (not swallowed) Supabase failures in the report store; 10/min per-IP limit on POST /api/reports; security headers (nosniff, frame DENY, referrer policy, permissions policy); robots.ts + sitemap.ts; HTML escaping in report email; CI now runs the webpack build.
+- **Blockers:** Live Supabase/Resend/OpenAI keys still not in .env.local; deploy is user-executed.
+- **Decisions:** Reused the intake rate-limiter via a shared `src/lib/rate-limit.ts` (intake re-exports it) instead of duplicating the map; kept RLS deny-by-default with server-only service-role access.
+- **Evidence:** `npm run lint`, `npm run typecheck`, `npm test` (38 passed, 6 files), `npm run build -- --webpack` clean; production-server smoke: POST /api/reports -> 200 (storage=local, email not sent), GET by id -> 200, invalid id -> 404, /r/[id] -> 200, robots.txt + headers verified.
+
 ## 2026-12-24 (Wed) — Day 5 (planned)
 - **Hours worked:** TBD
 - **What was done:** Planned: final verification, README/demo evidence, form submission before 6:00 PM IST.

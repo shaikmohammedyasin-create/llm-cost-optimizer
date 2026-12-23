@@ -33,3 +33,9 @@
 - Changed Meterline CTA condition in `src/components/calculator.tsx` from `baselineCents > 100000` to `savingsCents > 100000` (per Credex PDF spec).
 - Replaced arrow-function `Resend` mock with a class mock in `src/lib/__tests__/email.test.ts` to clear the vitest stderr constructor warning.
 - Re-verified `npm run test`, `npm run typecheck`, and `npm run lint` cleanly on `main`.
+
+## 2026-12-23 (Day 4) - ship-readiness hardening
+
+- Applied the approved design in `docs/plans/2026-12-22-ship-readiness-design.md`: production-ready `supabase/schema.sql` (spend-band/length CHECK constraints, created_at index), hardened report store (UUID validation, fetch timeout, atomic writes, logged fallbacks), rate-limited reports API, security headers, robots/sitemap, escaped email HTML, and a build step in CI.
+- Added `rate-limit.test.ts` and extended the report-store and email tests; suite is now 38 passing across 6 files.
+- Verified lint, typecheck, tests, and the webpack build; smoke-tested the production server without keys (local fallback, share page, 404 on bad ids, headers).
