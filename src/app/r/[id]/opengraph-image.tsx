@@ -20,8 +20,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           <div style={{ fontSize: 20, color: "#a1a1aa" }}>LLM Cost Optimizer</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          <div style={{ fontSize: 56, fontWeight: 700, lineHeight: 1.1 }}>Save {savings}</div>
-          <div style={{ fontSize: 28, color: "#d4d4d8" }}>Baseline {baseline}  -&gt;  Optimized {optimised}</div>
+          <div style={{ fontSize: 56, fontWeight: 700, lineHeight: 1.1 }}>{`Save ${savings}`}</div>
+          <div style={{ fontSize: 28, color: "#d4d4d8" }}>{`Baseline ${baseline}  ->  Optimized ${optimised}`}</div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 20, color: "#a1a1aa" }}>
           <div>Deterministic estimate · verified pricing</div>
