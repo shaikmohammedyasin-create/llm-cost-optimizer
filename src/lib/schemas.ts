@@ -60,7 +60,7 @@ export const LeverSettingsSchema = z.object({
 export type LeverSettingsInput = z.infer<typeof LeverSettingsSchema>;
 
 export const WorkloadInputSchema = z.object({
-  lines: z.array(WorkloadLineInputSchema).min(1).max(20),
+  lines: z.array(WorkloadLineInputSchema).min(1).max(6),
   settings: LeverSettingsSchema,
 });
 export type WorkloadInput = z.infer<typeof WorkloadInputSchema>;

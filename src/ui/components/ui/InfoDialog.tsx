@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Button } from './Button';
 import { CloseIcon } from './Icons';
 
@@ -11,6 +11,7 @@ interface InfoDialogProps {
 
 export function InfoDialog({ open, onClose, title, items }: InfoDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -29,11 +30,11 @@ export function InfoDialog({ open, onClose, title, items }: InfoDialogProps) {
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      aria-labelledby="info-dialog-title"
+      aria-labelledby={titleId}
       className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-border bg-surface p-0 text-foreground backdrop:bg-black/50"
     >
       <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
-        <h2 id="info-dialog-title" className="text-lg font-semibold text-foreground">
+        <h2 id={titleId} className="text-lg font-semibold text-foreground">
           {title}
         </h2>
         <button

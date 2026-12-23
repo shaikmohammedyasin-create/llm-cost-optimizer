@@ -48,11 +48,23 @@ async function readLocal(): Promise<StoredReport[]> {
   }
 }
 
+// Serialize read-modify-write cycles so concurrent creates cannot lose entries.
+let localWriteQueue: Promise<void> = Promise.resolve();
+
+function enqueueLocalWrite<T>(fn: () => Promise<T>): Promise<T> {
+  const run = localWriteQueue.then(fn, fn);
+  localWriteQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
 async function writeLocal(reports: StoredReport[]): Promise<void> {
   const target = localPath();
   await mkdir(path.dirname(target), { recursive: true });
   // Write-then-rename so a crash mid-write can't leave a corrupt JSON store.
-  const temp = `${target}.${process.pid}.${Date.now()}.tmp`;
+  const temp = `${target}.${process.pid}.${randomUUID()}.tmp`;
   await writeFile(temp, JSON.stringify(reports, null, 2), "utf8");
   await rename(temp, target);
 }
@@ -74,9 +86,11 @@ async function supabaseFetch(pathname: string, init?: RequestInit): Promise<Resp
 
 async function persistLocal(report: StoredReport): Promise<void> {
   try {
-    const all = await readLocal();
-    all.push(report);
-    await writeLocal(all);
+    await enqueueLocalWrite(async () => {
+      const all = await readLocal();
+      all.push(report);
+      await writeLocal(all);
+    });
   } catch (err) {
     // Never fail the API because the fallback store is unavailable: the user
     // still gets their computed estimate back.

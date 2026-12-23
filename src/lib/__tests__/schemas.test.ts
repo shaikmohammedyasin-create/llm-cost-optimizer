@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { IntakeResponseSchema, WorkloadLineInputSchema } from "@/lib/schemas";
+import { IntakeResponseSchema, WorkloadInputSchema, WorkloadLineInputSchema } from "@/lib/schemas";
 
 describe("LLM intake output schema validation", () => {
   it("accepts valid intake JSON with inferred/stated field marking", () => {
@@ -89,6 +89,26 @@ describe("LLM intake output schema validation", () => {
   it("rejects missing required fields (fallback trigger case)", () => {
     const malformed = { lines: [{ line: { label: "x" } }] };
     expect(IntakeResponseSchema.safeParse(malformed).success).toBe(false);
+  });
+});
+
+describe("WorkloadInputSchema", () => {
+  const line = {
+    label: "ok",
+    taskType: "chat",
+    qualityRequirement: "good_enough_is_fine",
+    modelId: "gpt-6.3-astra",
+    inputTokensPerMonth: 100,
+    outputTokensPerMonth: 0,
+    cacheHitRatePct: 0,
+    easySharePct: 0,
+    batchSharePct: 0,
+  } as const;
+  const settings = { downgrade: true, routing: true, caching: true, batch: false, meterlineDiscountPct: 0 };
+
+  it("caps workloads at 6 lines", () => {
+    expect(WorkloadInputSchema.safeParse({ lines: Array.from({ length: 6 }, () => line), settings }).success).toBe(true);
+    expect(WorkloadInputSchema.safeParse({ lines: Array.from({ length: 7 }, () => line), settings }).success).toBe(false);
   });
 });
 
