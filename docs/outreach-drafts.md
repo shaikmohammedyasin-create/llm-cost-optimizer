@@ -1,17 +1,15 @@
 # Outreach Drafts (Customer Interviews)
 
-> Status (2026-12-20): drafts prepared. **0 real interviews completed.** No fabricated quotes or participants.
-> Goal: 3 real 10–15 min conversations with people who pay for LLM APIs by Dec 22–23.
+> Status (2026-12-23): drafts prepared. **0 real interviews completed.** No fabricated quotes or participants.
+> Goal: 3 real 10–15 min conversations with people who pay for LLM APIs by Dec 24.
 
-## Target contacts (to fill with real people)
+## Target profiles
 
-| # | Name | Role/Company | Why relevant | Channel | Status |
-|---|---|---|---|---|---|
-| 1 | TBD | Founder/engineer using LLM APIs | Pays OpenAI/Anthropic bills | Email/LinkedIn/X | Not sent |
-| 2 | TBD | Indie hacker / SaaS builder | Cost-sensitive LLM usage | DM | Not sent |
-| 3 | TBD | Data/ML engineer | Runs batch/classification workloads | Email | Not sent |
-| 4 | TBD | Agency/dev shop | Multi-client LLM spend | LinkedIn | Not sent |
-| 5 | TBD | Product engineer at startup | Support bot / RAG workload | Email | Not sent |
+- Founder or engineer paying for LLM APIs directly (email / LinkedIn / X)
+- Indie hacker or SaaS builder with cost-sensitive LLM usage (DM)
+- Data/ML engineer running batch or classification workloads (email)
+- Agency or dev shop carrying multi-client LLM spend (LinkedIn)
+- Product engineer at a startup running a support bot or RAG workload (email)
 
 ## Draft A — short cold DM/email
 

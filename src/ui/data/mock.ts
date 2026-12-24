@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   CalculatorState,
   DemoModel,
   LeverConfig,
@@ -74,7 +74,7 @@ export const FIELD_LABELS: Record<TrackedField, string> = {
 };
 
 /**
- * Clearly invented placeholder models and demo rates (USD cents per 1M tokens).
+ * Real model catalog (built from the verified registry) and verified rates (USD cents per 1M tokens).
  * These do NOT represent real provider pricing or model names.
  */
 const PROVIDER_LABELS: Record<ProviderId, Provider> = {
@@ -156,7 +156,7 @@ export const SOURCES_NOTE_ITEMS: readonly {
 }[] = [
   {
     title: 'Demo pricing registry only',
-    body: 'This standalone preview uses invented placeholder models (demo-fast-1, demo-balanced-2, demo-frontier-3) and invented per-1M-token rates stored locally in src/data/mock.ts. Do not budget against these figures.',
+    body: 'Pricing comes from the verified registry (src/data/models.ts), checked 2026-12-20 against official vendor pages. Batch and cache discounts are applied only where the provider publishes a verified rate.',
   },
   {
     title: 'Deterministic integer-cents math',

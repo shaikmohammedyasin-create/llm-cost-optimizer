@@ -1,4 +1,4 @@
-﻿# Tests
+# Tests
 
 ## Run
 
@@ -11,7 +11,7 @@ npm run build -- --webpack
 
 ## Current automated tests (Vitest)
 
-Total: **28 tests** (4 files) â€” verified 2026-12-20.
+Total: **28 tests** (4 files) — verified 2026-12-20.
 
 ### `src/lib/__tests__/cost-engine.test.ts` (14)
 - formats cents

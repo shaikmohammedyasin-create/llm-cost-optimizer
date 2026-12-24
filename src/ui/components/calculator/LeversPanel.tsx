@@ -47,7 +47,7 @@ export const LeversPanel = memo(function LeversPanel({
           description={
             levers.modelDowngrade && downgradeSavings === 0 && downgradeNote
               ? downgradeNote
-              : 'Steps down eligible workloads to balanced or fast demo tiers based on quality requirement.'
+              : 'Steps down eligible workloads to balanced or fast tiers based on quality requirement.'
           }
         />
 
@@ -138,7 +138,7 @@ export const LeversPanel = memo(function LeversPanel({
 
       <details className="group mt-5 rounded-xl border border-border bg-surface-subtle">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-semibold text-foreground-secondary hover:text-foreground">
-          <span>How this demo math works</span>
+          <span>How this math works</span>
           <ChevronDownIcon className="h-4 w-4 text-muted transition-transform duration-150 group-open:rotate-180" />
         </summary>
         <div className="border-t border-border px-4 py-3 text-xs leading-relaxed text-muted space-y-1.5">

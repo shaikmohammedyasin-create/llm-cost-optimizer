@@ -1,4 +1,4 @@
-﻿import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { METERLINE_INFO_ITEMS, SOURCES_NOTE_ITEMS } from '../../data/mock';
 import { useTheme, type ThemePreference } from '../../hooks/useTheme';
@@ -75,10 +75,10 @@ export function Layout({ children, showCalculatorNav = true }: LayoutProps) {
           <button
             type="button"
             onClick={() => setActiveDialog('sources')}
-            aria-label="Demo data notice â€” view details"
+            aria-label="Pricing sources and assumptions"
             className="inline-flex items-center rounded-md border border-border bg-surface-subtle px-2.5 py-1 text-xs font-medium text-foreground-secondary hover:border-border-strong whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
-            Demo data
+            Pricing
           </button>
         </div>
       </header>
@@ -141,7 +141,7 @@ export function Layout({ children, showCalculatorNav = true }: LayoutProps) {
       <InfoDialog
         open={activeDialog === 'sources'}
         onClose={() => setActiveDialog(null)}
-        title="Pricing sources & demo notice"
+        title="Pricing sources & assumptions"
         items={SOURCES_NOTE_ITEMS}
       />
       <InfoDialog

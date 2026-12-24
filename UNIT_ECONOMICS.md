@@ -1,4 +1,4 @@
-﻿# Unit Economics (Draft)
+# Unit Economics (Draft)
 
 ## Assumptions (explicit)
 

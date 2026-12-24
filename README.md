@@ -4,29 +4,30 @@ Deterministic LLM workload cost optimizer built for the Meterline / Credex Round
 
 ## Screenshots
 
-| Landing (desktop 1440px) | Results (desktop 1440px) | Results (mobile 375px) |
+| Landing & estimate (desktop 1440px) | Calculator (desktop 1440px) | Calculator (mobile 375px) |
 | --- | --- | --- |
-| ![Landing, desktop](public/screenshots/home-desktop.png) | ![Results, desktop](public/screenshots/results-desktop.png) | ![Results, mobile](public/screenshots/results-mobile.png) |
+| ![Landing and estimate, desktop](public/screenshots/home-desktop.png) | ![Calculator, desktop](public/screenshots/results-desktop.png) | ![Calculator, mobile](public/screenshots/results-mobile.png) |
 
-Screenshots are captured from the running app (`npm run dev`) with a seeded two-line workload (support bot + RAG assistant), all levers on, and a 10% Meterline discount. They live in `public/screenshots/` and are re-rendered from real DOM state — no mocked panels.
+Screenshots are captured from the live app at the documented viewport sizes (default sample workload). They live in `public/screenshots/`.
 
 ## Demo & live app
 
-- **Demo video:** _link to be added before submission — screen recording of plain-English intake → results → share-link flow._
-- **Live URL:** https://llm-cost-optimizer-flame.vercel.app (Vercel app; Supabase wiring pending keys - reports use the ephemeral fallback until then)
+- **Demo video:** https://drive.google.com/file/d/1rhMcNwFLtw-cNtGwNlZfiOM_Ozq7RWGm/view?usp=sharing (76s screen recording: plain-English intake → results → levers → share link; captions burned in, public on Google Drive)
+- **Live URL:** https://llm-cost-optimizer-flame.vercel.app (Vercel; Supabase persistence, Resend email, and Groq intake verified live)
 
-## What works now (2026-12-20)
+## Status (2026-12-23)
 
 - [x] Next.js 16 + TypeScript strict + Tailwind scaffold
 - [x] Verified pricing registry (OpenAI/Anthropic/Google/Mistral/DeepSeek/Groq; unsupported batch/cache marked no-op where not verified)
 - [x] Deterministic integer-cents cost engine + reconciliation invariant (`baseline - sum(levers) === optimised`)
 - [x] Zod schemas (workload input + LLM intake output with inferred/stated provenance)
-- [x] `/api/intake` server-side LLM intake (1500 chars, 10s timeout, per-IP rate limit, $5/day spend cap, schema validation, manual fallback)
+- [x] `/api/intake` server-side LLM intake on Groq (`GROQ_API_KEY`, default `openai/gpt-oss-20b`; 1500 chars, 10s timeout, per-IP rate limit, $5/day spend cap, schema validation, one retry, manual fallback)
 - [x] Calculator UI: plain-English intake + example chips, editable inferred-field review, multi-line workload form (6 providers), localStorage persistence
 - [x] Results UI: baseline/optimized/annual savings, per-line breakdown + reason + top 3 options, Recharts lever chart, >$1000/mo Meterline CTA, <$50/mo honest message + price-drop signup, email capture only after results
-- [x] `/api/reports` + `GET /api/reports/[id]` + shareable `/r/[id]` (PII stripped) + OG image route
-- [x] Supabase/Postgres adapter with safe local `.data/` fallback when DB env unset; Resend email env-gated
-- [x] CI workflow (lint + typecheck + test)
+- [x] `/api/reports` + `GET /api/reports/[id]` + shareable `/r/[id]` (PII stripped) + root and per-report OG images
+- [x] Supabase/Postgres persistence live with safe local fallback when DB env is unset; Resend email verified live
+- [x] Security hardening: HSTS + nosniff/frame/referrer/permissions headers, robots/sitemap, per-IP rate limits, UUID guards, server-only secrets
+- [x] CI workflow (lint + typecheck + test + build)
 
 ## Quick start
 
@@ -49,8 +50,9 @@ npm run build -- --webpack
 
 - `/` — landing + calculator/results
 - `/r/[id]` — shareable public report (no email/company name)
+- `/opengraph-image` — landing social card
 - `/r/[id]/opengraph-image` — dynamic OG image
-- `POST /api/intake` — plain-English intake -> Zod-validated structured workload (LLM server-side only) or safe fallback
+- `POST /api/intake` — plain-English intake -> Zod-validated structured workload (Groq, server-side only) or safe fallback
 - `POST /api/reports` — compute + persist report + optional Resend email
 - `GET /api/reports/[id]` — fetch public report (PII stripped)
 
@@ -77,7 +79,7 @@ See `.env.example`. The app must run with AI/DB/email turned off (manual form + 
 
 ## Five key decisions
 
-1. **No LLM in the cost math.** All spend numbers come from the deterministic integer-cents engine; the LLM only parses the plain-English intake description server-side.
+1. **No LLM in the cost math.** All spend numbers come from the deterministic integer-cents engine; the Groq-backed `/api/intake` endpoint only parses the plain-English description server-side (the UI also has an instant local parser).
 2. **Fixed, non-overlapping lever cascade.** `downgrade → routing → caching → batch → Meterline discount`, each lever saving against the post-previous-lever cost, so reconciliation holds by construction.
 3. **Meterline discount is a labeled assumption, not a verified rate.** Applied once at workload level; per-line `meterlineCents` stays 0 to avoid double counting.
 4. **Unverified capabilities stay no-op.** Groq cache/batch discounts are `null` until the providers publish verified rates — the engine never guesses pricing.

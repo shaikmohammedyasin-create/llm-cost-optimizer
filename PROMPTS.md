@@ -1,4 +1,4 @@
-﻿# Prompts
+# Prompts
 
 ## Intake structuring prompt (server-side only)
 

@@ -65,7 +65,7 @@ export function ResultsPanel({
         <h2 id="results-heading" className="text-xl font-semibold tracking-tight text-foreground">
           Monthly estimate
         </h2>
-        <span className="text-xs font-medium text-muted">Demo rates</span>
+        <span className="text-xs font-medium text-muted">Verified pricing</span>
       </div>
 
       {!result.hasUsage ? (

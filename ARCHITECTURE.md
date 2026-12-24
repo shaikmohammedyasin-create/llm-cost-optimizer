@@ -1,4 +1,4 @@
-﻿# Architecture
+# Architecture
 
 ## Goal
 Squeeze estimates LLM workload savings deterministically. Users can describe a workload in plain English, review inferred fields, then compute baseline vs optimized monthly cost using sourced pricing and explicit levers.
@@ -48,10 +48,10 @@ Squeeze estimates LLM workload savings deterministically. Users can describe a w
 - Unverified pricing is not invented; unsupported levers no-op.
 
 ## Key files
-- `src/lib/cost-engine.ts` â€” math/invariants
-- `src/data/models.ts` â€” pricing registry
-- `src/lib/schemas.ts` â€” Zod contracts
-- `src/lib/intake-runner.ts` â€” intake LLM + fallback
-- `src/lib/report-store.ts` â€” Supabase/local report storage
-- `src/components/calculator.tsx` â€” UI
-- `supabase/schema.sql` â€” DB schema
+- `src/lib/cost-engine.ts` — math/invariants
+- `src/data/models.ts` — pricing registry
+- `src/lib/schemas.ts` — Zod contracts
+- `src/lib/intake-runner.ts` — intake LLM + fallback
+- `src/lib/report-store.ts` — Supabase/local report storage
+- `src/components/calculator.tsx` — UI
+- `supabase/schema.sql` — DB schema

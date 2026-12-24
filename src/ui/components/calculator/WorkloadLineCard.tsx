@@ -208,7 +208,7 @@ export const WorkloadLineCard = memo(function WorkloadLineCard({
 
           {collapsed ? (
             <span className="text-xs text-muted truncate">
-              {line.provider} · <span className="font-data">{currentModel?.name ?? 'demo'}</span> ·{' '}
+              {line.provider} · <span className="font-data">{currentModel?.name ?? 'unknown'}</span> ·{' '}
               <span className="font-data">{formatCompactTokens(line.inputTokensPerMonth)}</span> in
             </span>
           ) : hasInferredFields ? (
@@ -287,7 +287,7 @@ export const WorkloadLineCard = memo(function WorkloadLineCard({
 
             <FieldWrapper
               id={`${prefix}-model`}
-              label="Model (demo tier)"
+              label="Model"
               provenance={line.provenance?.modelId}
             >
               <select

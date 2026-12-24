@@ -1,4 +1,4 @@
-﻿# Deploy guide â€” Squeeze
+# Deploy guide — Squeeze
 
 This repo deploys as one Vercel app plus two external services it talks to at
 runtime: a Supabase Postgres project (report storage) and Resend
@@ -63,7 +63,7 @@ a red deploy there.
    | :--- | :--- |
    | Project URL | `NEXT_PUBLIC_SUPABASE_URL` |
    | `anon` key (public, may be exposed to the browser) | `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
-   | `service_role` key (**server only â€” never ship to the client**) | `SUPABASE_SERVICE_ROLE_KEY` |
+   | `service_role` key (**server only — never ship to the client**) | `SUPABASE_SERVICE_ROLE_KEY` |
 
    `report-store.ts` enables the Supabase path only when both
    `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set.
@@ -79,7 +79,7 @@ a red deploy there.
 
    | Env var | Default | Notes |
    | :--- | :--- | :--- |
-   | `GROQ_API_KEY` | â€” | Leave unset to run with the manual form fallback. |
+   | `GROQ_API_KEY` | — | Leave unset to run with the manual form fallback. |
    | `GROQ_INTAKE_MODEL` | `openai/gpt-oss-20b` | Intake only; keep it a cheap, small model. |
    | `INTAKE_DAILY_SPEND_CAP_USD` | `5` | Daily LLM spend ceiling; the ledger blocks calls once reached. |
 
@@ -156,5 +156,5 @@ feature; the app boots without any of them.
 - `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, and `GROQ_API_KEY` must
   stay in server-only env vars (no `NEXT_PUBLIC_` prefix) so they never leak
   into the client bundle.
-- The `service_role` key is a bypass of RLS â€” treat it as equivalent to a DB
+- The `service_role` key is a bypass of RLS — treat it as equivalent to a DB
   root credential and rotate it if it is ever exposed.
